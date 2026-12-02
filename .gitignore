@@ -221,3 +221,32 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Data (see DATA.md for the download script and terms)
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.zip
+
+# SQL Server container volumes and backups
+mssql-data/
+*.bak
+*.mdf
+*.ldf
+
+# Model and vector index artifacts (rebuilt by scripts)
+models/*.joblib
+models/*.pkl
+*.faiss
+vector_index/
+
+# Local LLM and secrets
+.env
+!.env.example
+*.key
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
