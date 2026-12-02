@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="614" viewBox="0 0 680 614" font-family="Liberation Sans, Helvetica, Arial, sans-serif" role="img">
+<title>Donor intelligence platform flow chart</title>
+<desc>Public dataset flows into a SQL Server mart. The mart feeds a propensity model and scoring API, and also a read-only SQL tool. Project documents feed a vector index. All three feed an AI agent, which drives a Streamlit app for fundraising staff and an evaluation harness.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="680" height="614" fill="#FFFFFF"/>
+
+<g stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+<line x1="340" y1="86" x2="340" y2="122" marker-end="url(#arrow)"/>
+<line x1="555" y1="86" x2="555" y2="122" marker-end="url(#arrow)"/>
+<line x1="246" y1="154" x2="204" y2="154" marker-end="url(#arrow)"/>
+<line x1="120" y1="182" x2="120" y2="218" marker-end="url(#arrow)"/>
+<line x1="120" y1="278" x2="120" y2="326" marker-end="url(#arrow)"/>
+<line x1="340" y1="182" x2="340" y2="326" marker-end="url(#arrow)"/>
+<line x1="555" y1="182" x2="555" y2="326" marker-end="url(#arrow)"/>
+<line x1="340" y1="386" x2="340" y2="426" marker-end="url(#arrow)"/>
+<line x1="555" y1="386" x2="555" y2="426" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<line x1="340" y1="486" x2="340" y2="526" marker-end="url(#arrow)"/>
+</g>
+
+<g font-size="12" fill="#5F5E5A">
+<text x="130" y="306">scoring</text>
+<text x="350" y="258">SQL, read-only</text>
+<text x="565" y="258">retrieval</text>
+</g>
+
+<g text-anchor="middle">
+<rect x="250" y="30" width="180" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+<text x="340" y="53" font-size="14" font-weight="bold" fill="#085041">KDD Cup 1998</text>
+<text x="340" y="70" font-size="12" fill="#0F6E56">Public files · M1</text>
+
+<rect x="470" y="30" width="170" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="1"/>
+<text x="555" y="53" font-size="14" font-weight="bold" fill="#444441">Project docs</text>
+<text x="555" y="70" font-size="12" fill="#5F5E5A">Dictionary, methods</text>
+
+<rect x="40" y="126" width="160" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="120" y="149" font-size="14" font-weight="bold" fill="#3C3489">Propensity model</text>
+<text x="120" y="166" font-size="12" fill="#534AB7">Train and tune · M2</text>
+
+<rect x="250" y="126" width="180" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+<text x="340" y="149" font-size="14" font-weight="bold" fill="#085041">SQL Server mart</text>
+<text x="340" y="166" font-size="12" fill="#0F6E56">stg, core, mart · M1</text>
+
+<rect x="470" y="126" width="170" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="555" y="149" font-size="14" font-weight="bold" fill="#3C3489">Vector index</text>
+<text x="555" y="166" font-size="12" fill="#534AB7">Embeddings · M3</text>
+
+<rect x="40" y="222" width="160" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="120" y="245" font-size="14" font-weight="bold" fill="#3C3489">Scoring API</text>
+<text x="120" y="262" font-size="12" fill="#534AB7">FastAPI · M2</text>
+
+<rect x="40" y="330" width="600" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="340" y="353" font-size="14" font-weight="bold" fill="#3C3489">AI agent</text>
+<text x="340" y="370" font-size="12" fill="#534AB7">Three tools, cited answers · M3</text>
+
+<rect x="250" y="430" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="1"/>
+<text x="340" y="453" font-size="14" font-weight="bold" fill="#444441">Streamlit app</text>
+<text x="340" y="470" font-size="12" fill="#5F5E5A">Interface · M5</text>
+
+<rect x="470" y="430" width="170" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="555" y="453" font-size="14" font-weight="bold" fill="#3C3489">Evaluation</text>
+<text x="555" y="470" font-size="12" fill="#534AB7">Test questions · M4</text>
+
+<rect x="250" y="530" width="180" height="44" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="1"/>
+<text x="340" y="557" font-size="14" font-weight="bold" fill="#444441">Fundraising staff</text>
+</g>
+
+<g font-size="12" fill="#444441">
+<rect x="40" y="438" width="14" height="14" rx="3" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+<text x="62" y="449">Data layer</text>
+<rect x="40" y="462" width="14" height="14" rx="3" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="62" y="473">Model and AI</text>
+<rect x="40" y="486" width="14" height="14" rx="3" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="1"/>
+<text x="62" y="497">Inputs and outputs</text>
+</g>
+</svg>
