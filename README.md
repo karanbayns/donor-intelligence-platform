@@ -6,7 +6,7 @@ An end-to-end applied AI project built on public fundraising data. It combines a
 
 Fundraising teams keep donor and gift records in relational databases, but deciding which donors to contact and answering questions about the data normally requires an analyst to write SQL and build one-off models. Outreach budgets are limited, so contacting donors who are unlikely to give wastes resources.
 
-This project builds an end-to-end system on public data: a SQL Server data mart, a model that ranks donors by their likelihood to give, and an AI agent that answers plain-language questions using the database, the model, and the project documentation. The agent is evaluated on a fixed set of test questions, so its accuracy is measured rather than assumed.
+This project builds an end-to-end system on public data: a SQL Server data mart, a model that ranks donors by their likelihood to give, and an AI agent that answers questions using the database, the model, and the project documentation. The agent is evaluated on a fixed set of test questions, so its accuracy is measured rather than assumed.
 
 **Intended users.** Fundraising and outreach staff who need ranked lists and clear answers without writing SQL, and analysts who maintain the data and review the results.
 
