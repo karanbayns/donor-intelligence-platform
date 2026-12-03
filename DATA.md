@@ -26,7 +26,7 @@ The counts above come from the dataset documentation. They are confirmed against
 The raw data is not stored in this repository. From the repository root, run:
 
 ```
-python scripts/download_data.py
+uv python scripts/download_data.py
 ```
 
 The script requires Python 3.8 or later and uses only the standard library. It does the following:
