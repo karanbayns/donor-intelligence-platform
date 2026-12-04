@@ -1,0 +1,482 @@
+source_field,dictionary_order,learning_position,in_validation,dictionary_section,destination_table,destination_column,promotion_code,note
+ODATEDW,1,1,Y,Donor attributes,donor,odatedw,,
+OSOURCE,2,2,Y,Donor attributes,donor,osource,,
+TCODE,3,3,Y,Donor attributes,donor,tcode,,
+STATE,4,4,Y,Donor attributes,donor,state,,
+ZIP,5,5,Y,Donor attributes,donor,zip,,
+MAILCODE,6,6,Y,Donor attributes,donor,mailcode,,
+PVASTATE,7,7,Y,Donor attributes,donor,pvastate,,
+DOB,8,8,Y,Donor attributes,donor,dob,,
+NOEXCH,9,9,Y,Donor attributes,donor,noexch,,
+RECINHSE,10,10,Y,Donor attributes,donor,recinhse,,
+RECP3,11,11,Y,Donor attributes,donor,recp3,,
+RECPGVG,12,12,Y,Donor attributes,donor,recpgvg,,
+RECSWEEP,13,13,Y,Donor attributes,donor,recsweep,,
+MDMAUD,14,14,Y,Donor attributes,donor,mdmaud,,
+DOMAIN,15,15,Y,Donor attributes,donor,domain,,
+CLUSTER,16,16,Y,Donor attributes,donor,cluster,,
+AGE,17,17,Y,Donor attributes,donor,age,,
+AGEFLAG,18,18,Y,Donor attributes,donor,ageflag,,
+HOMEOWNR,19,19,Y,Donor attributes,donor,homeownr,,
+CHILD03,20,20,Y,Donor attributes,donor,child03,,
+CHILD07,21,21,Y,Donor attributes,donor,child07,,
+CHILD12,22,22,Y,Donor attributes,donor,child12,,
+CHILD18,23,23,Y,Donor attributes,donor,child18,,
+NUMCHLD,24,24,Y,Donor attributes,donor,numchld,,
+INCOME,25,25,Y,Donor attributes,donor,income,,
+GENDER,26,26,Y,Donor attributes,donor,gender,,
+WEALTH1,27,27,Y,Donor attributes,donor,wealth1,,
+HIT,28,28,Y,Donor attributes,donor,hit,,
+MBCRAFT,29,29,Y,Mail order responses,donor_lifestyle,mbcraft,,
+MBGARDEN,30,30,Y,Mail order responses,donor_lifestyle,mbgarden,,
+MBBOOKS,31,31,Y,Mail order responses,donor_lifestyle,mbbooks,,
+MBCOLECT,32,32,Y,Mail order responses,donor_lifestyle,mbcolect,,
+MAGFAML,33,33,Y,Mail order responses,donor_lifestyle,magfaml,,
+MAGFEM,34,34,Y,Mail order responses,donor_lifestyle,magfem,,
+MAGMALE,35,35,Y,Mail order responses,donor_lifestyle,magmale,,
+PUBGARDN,36,36,Y,Mail order responses,donor_lifestyle,pubgardn,,
+PUBCULIN,37,37,Y,Mail order responses,donor_lifestyle,pubculin,,
+PUBHLTH,38,38,Y,Mail order responses,donor_lifestyle,pubhlth,,
+PUBDOITY,39,39,Y,Mail order responses,donor_lifestyle,pubdoity,,
+PUBNEWFN,40,40,Y,Mail order responses,donor_lifestyle,pubnewfn,,
+PUBPHOTO,41,41,Y,Mail order responses,donor_lifestyle,pubphoto,,
+PUBOPP,42,42,Y,Mail order responses,donor_lifestyle,pubopp,,
+DATASRCE,43,43,Y,Overlay data source,donor,datasrce,,
+MALEMILI,44,44,Y,Neighbourhood percentages,donor_neighborhood,malemili,,
+MALEVET,45,45,Y,Neighbourhood percentages,donor_neighborhood,malevet,,
+VIETVETS,46,46,Y,Neighbourhood percentages,donor_neighborhood,vietvets,,
+WWIIVETS,47,47,Y,Neighbourhood percentages,donor_neighborhood,wwiivets,,
+LOCALGOV,48,48,Y,Neighbourhood percentages,donor_neighborhood,localgov,,
+STATEGOV,49,49,Y,Neighbourhood percentages,donor_neighborhood,stategov,,
+FEDGOV,50,50,Y,Neighbourhood percentages,donor_neighborhood,fedgov,,
+SOLP3,51,51,Y,Solicitation limits and flags,donor,solp3,,
+SOLIH,52,52,Y,Solicitation limits and flags,donor,solih,,
+MAJOR,53,53,Y,Solicitation limits and flags,donor,major,,
+WEALTH2,54,54,Y,Solicitation limits and flags,donor,wealth2,,
+GEOCODE,55,55,Y,Solicitation limits and flags,donor,geocode,,
+COLLECT1,56,56,Y,Donor interests,donor_lifestyle,collect1,,
+VETERANS,57,57,Y,Donor interests,donor_lifestyle,veterans,,
+BIBLE,58,58,Y,Donor interests,donor_lifestyle,bible,,
+CATLG,59,59,Y,Donor interests,donor_lifestyle,catlg,,
+HOMEE,60,60,Y,Donor interests,donor_lifestyle,homee,,
+PETS,61,61,Y,Donor interests,donor_lifestyle,pets,,
+CDPLAY,62,62,Y,Donor interests,donor_lifestyle,cdplay,,
+STEREO,63,63,Y,Donor interests,donor_lifestyle,stereo,,
+PCOWNERS,64,64,Y,Donor interests,donor_lifestyle,pcowners,,
+PHOTO,65,65,Y,Donor interests,donor_lifestyle,photo,,
+CRAFTS,66,66,Y,Donor interests,donor_lifestyle,crafts,,
+FISHER,67,67,Y,Donor interests,donor_lifestyle,fisher,,
+GARDENIN,68,68,Y,Donor interests,donor_lifestyle,gardenin,,
+BOATS,69,69,Y,Donor interests,donor_lifestyle,boats,,
+WALKER,70,70,Y,Donor interests,donor_lifestyle,walker,,
+KIDSTUFF,71,71,Y,Donor interests,donor_lifestyle,kidstuff,,
+CARDS,72,72,Y,Donor interests,donor_lifestyle,cards,,
+PLATES,73,73,Y,Donor interests,donor_lifestyle,plates,,
+LIFESRC,74,74,Y,Donor interests,donor_lifestyle,lifesrc,,
+PEPSTRFL,75,75,Y,PEP Star status,donor,pepstrfl,,
+POP901,76,76,Y,1990 Census neighbourhood,donor_neighborhood,pop901,,
+POP902,77,77,Y,1990 Census neighbourhood,donor_neighborhood,pop902,,
+POP903,78,78,Y,1990 Census neighbourhood,donor_neighborhood,pop903,,
+POP90C1,79,79,Y,1990 Census neighbourhood,donor_neighborhood,pop90c1,,
+POP90C2,80,80,Y,1990 Census neighbourhood,donor_neighborhood,pop90c2,,
+POP90C3,81,81,Y,1990 Census neighbourhood,donor_neighborhood,pop90c3,,
+POP90C4,82,82,Y,1990 Census neighbourhood,donor_neighborhood,pop90c4,,
+POP90C5,83,83,Y,1990 Census neighbourhood,donor_neighborhood,pop90c5,,
+ETH1,84,84,Y,1990 Census neighbourhood,donor_neighborhood,eth1,,
+ETH2,85,85,Y,1990 Census neighbourhood,donor_neighborhood,eth2,,
+ETH3,86,86,Y,1990 Census neighbourhood,donor_neighborhood,eth3,,
+ETH4,87,87,Y,1990 Census neighbourhood,donor_neighborhood,eth4,,
+ETH5,88,88,Y,1990 Census neighbourhood,donor_neighborhood,eth5,,
+ETH6,89,89,Y,1990 Census neighbourhood,donor_neighborhood,eth6,,
+ETH7,90,90,Y,1990 Census neighbourhood,donor_neighborhood,eth7,,
+ETH8,91,91,Y,1990 Census neighbourhood,donor_neighborhood,eth8,,
+ETH9,92,92,Y,1990 Census neighbourhood,donor_neighborhood,eth9,,
+ETH10,93,93,Y,1990 Census neighbourhood,donor_neighborhood,eth10,,
+ETH11,94,94,Y,1990 Census neighbourhood,donor_neighborhood,eth11,,
+ETH12,95,95,Y,1990 Census neighbourhood,donor_neighborhood,eth12,,
+ETH13,96,96,Y,1990 Census neighbourhood,donor_neighborhood,eth13,,
+ETH14,97,97,Y,1990 Census neighbourhood,donor_neighborhood,eth14,,
+ETH15,98,98,Y,1990 Census neighbourhood,donor_neighborhood,eth15,,
+ETH16,99,99,Y,1990 Census neighbourhood,donor_neighborhood,eth16,,
+AGE901,100,100,Y,1990 Census neighbourhood,donor_neighborhood,age901,,
+AGE902,101,101,Y,1990 Census neighbourhood,donor_neighborhood,age902,,
+AGE903,102,102,Y,1990 Census neighbourhood,donor_neighborhood,age903,,
+AGE904,103,103,Y,1990 Census neighbourhood,donor_neighborhood,age904,,
+AGE905,104,104,Y,1990 Census neighbourhood,donor_neighborhood,age905,,
+AGE906,105,105,Y,1990 Census neighbourhood,donor_neighborhood,age906,,
+AGE907,106,106,Y,1990 Census neighbourhood,donor_neighborhood,age907,,
+CHIL1,107,107,Y,1990 Census neighbourhood,donor_neighborhood,chil1,,
+CHIL2,108,108,Y,1990 Census neighbourhood,donor_neighborhood,chil2,,
+CHIL3,109,109,Y,1990 Census neighbourhood,donor_neighborhood,chil3,,
+AGEC1,110,110,Y,1990 Census neighbourhood,donor_neighborhood,agec1,,
+AGEC2,111,111,Y,1990 Census neighbourhood,donor_neighborhood,agec2,,
+AGEC3,112,112,Y,1990 Census neighbourhood,donor_neighborhood,agec3,,
+AGEC4,113,113,Y,1990 Census neighbourhood,donor_neighborhood,agec4,,
+AGEC5,114,114,Y,1990 Census neighbourhood,donor_neighborhood,agec5,,
+AGEC6,115,115,Y,1990 Census neighbourhood,donor_neighborhood,agec6,,
+AGEC7,116,116,Y,1990 Census neighbourhood,donor_neighborhood,agec7,,
+CHILC1,117,117,Y,1990 Census neighbourhood,donor_neighborhood,chilc1,,
+CHILC2,118,118,Y,1990 Census neighbourhood,donor_neighborhood,chilc2,,
+CHILC3,119,119,Y,1990 Census neighbourhood,donor_neighborhood,chilc3,,
+CHILC4,120,120,Y,1990 Census neighbourhood,donor_neighborhood,chilc4,,
+CHILC5,121,121,Y,1990 Census neighbourhood,donor_neighborhood,chilc5,,
+HHAGE1,122,122,Y,1990 Census neighbourhood,donor_neighborhood,hhage1,,
+HHAGE2,123,123,Y,1990 Census neighbourhood,donor_neighborhood,hhage2,,
+HHAGE3,124,124,Y,1990 Census neighbourhood,donor_neighborhood,hhage3,,
+HHN1,125,125,Y,1990 Census neighbourhood,donor_neighborhood,hhn1,,
+HHN2,126,126,Y,1990 Census neighbourhood,donor_neighborhood,hhn2,,
+HHN3,127,127,Y,1990 Census neighbourhood,donor_neighborhood,hhn3,,
+HHN4,128,128,Y,1990 Census neighbourhood,donor_neighborhood,hhn4,,
+HHN5,129,129,Y,1990 Census neighbourhood,donor_neighborhood,hhn5,,
+HHN6,130,130,Y,1990 Census neighbourhood,donor_neighborhood,hhn6,,
+MARR1,131,131,Y,1990 Census neighbourhood,donor_neighborhood,marr1,,
+MARR2,132,132,Y,1990 Census neighbourhood,donor_neighborhood,marr2,,
+MARR3,133,133,Y,1990 Census neighbourhood,donor_neighborhood,marr3,,
+MARR4,134,134,Y,1990 Census neighbourhood,donor_neighborhood,marr4,,
+HHP1,135,135,Y,1990 Census neighbourhood,donor_neighborhood,hhp1,,
+HHP2,136,136,Y,1990 Census neighbourhood,donor_neighborhood,hhp2,,
+DW1,137,137,Y,1990 Census neighbourhood,donor_neighborhood,dw1,,
+DW2,138,138,Y,1990 Census neighbourhood,donor_neighborhood,dw2,,
+DW3,139,139,Y,1990 Census neighbourhood,donor_neighborhood,dw3,,
+DW4,140,140,Y,1990 Census neighbourhood,donor_neighborhood,dw4,,
+DW5,141,141,Y,1990 Census neighbourhood,donor_neighborhood,dw5,,
+DW6,142,142,Y,1990 Census neighbourhood,donor_neighborhood,dw6,,
+DW7,143,143,Y,1990 Census neighbourhood,donor_neighborhood,dw7,,
+DW8,144,144,Y,1990 Census neighbourhood,donor_neighborhood,dw8,,
+DW9,145,145,Y,1990 Census neighbourhood,donor_neighborhood,dw9,,
+HV1,146,146,Y,1990 Census neighbourhood,donor_neighborhood,hv1,,
+HV2,147,147,Y,1990 Census neighbourhood,donor_neighborhood,hv2,,
+HV3,148,148,Y,1990 Census neighbourhood,donor_neighborhood,hv3,,
+HV4,149,149,Y,1990 Census neighbourhood,donor_neighborhood,hv4,,
+HU1,150,150,Y,1990 Census neighbourhood,donor_neighborhood,hu1,,
+HU2,151,151,Y,1990 Census neighbourhood,donor_neighborhood,hu2,,
+HU3,152,152,Y,1990 Census neighbourhood,donor_neighborhood,hu3,,
+HU4,153,153,Y,1990 Census neighbourhood,donor_neighborhood,hu4,,
+HU5,154,154,Y,1990 Census neighbourhood,donor_neighborhood,hu5,,
+HHD1,155,155,Y,1990 Census neighbourhood,donor_neighborhood,hhd1,,
+HHD2,156,156,Y,1990 Census neighbourhood,donor_neighborhood,hhd2,,
+HHD3,157,157,Y,1990 Census neighbourhood,donor_neighborhood,hhd3,,
+HHD4,158,158,Y,1990 Census neighbourhood,donor_neighborhood,hhd4,,
+HHD5,159,159,Y,1990 Census neighbourhood,donor_neighborhood,hhd5,,
+HHD6,160,160,Y,1990 Census neighbourhood,donor_neighborhood,hhd6,,
+HHD7,161,161,Y,1990 Census neighbourhood,donor_neighborhood,hhd7,,
+HHD8,162,162,Y,1990 Census neighbourhood,donor_neighborhood,hhd8,,
+HHD9,163,163,Y,1990 Census neighbourhood,donor_neighborhood,hhd9,,
+HHD10,164,164,Y,1990 Census neighbourhood,donor_neighborhood,hhd10,,
+HHD11,165,165,Y,1990 Census neighbourhood,donor_neighborhood,hhd11,,
+HHD12,166,166,Y,1990 Census neighbourhood,donor_neighborhood,hhd12,,
+ETHC1,167,167,Y,1990 Census neighbourhood,donor_neighborhood,ethc1,,
+ETHC2,168,168,Y,1990 Census neighbourhood,donor_neighborhood,ethc2,,
+ETHC3,169,169,Y,1990 Census neighbourhood,donor_neighborhood,ethc3,,
+ETHC4,170,170,Y,1990 Census neighbourhood,donor_neighborhood,ethc4,,
+ETHC5,171,171,Y,1990 Census neighbourhood,donor_neighborhood,ethc5,,
+ETHC6,172,172,Y,1990 Census neighbourhood,donor_neighborhood,ethc6,,
+HVP1,173,173,Y,1990 Census neighbourhood,donor_neighborhood,hvp1,,
+HVP2,174,174,Y,1990 Census neighbourhood,donor_neighborhood,hvp2,,
+HVP3,175,175,Y,1990 Census neighbourhood,donor_neighborhood,hvp3,,
+HVP4,176,176,Y,1990 Census neighbourhood,donor_neighborhood,hvp4,,
+HVP5,177,177,Y,1990 Census neighbourhood,donor_neighborhood,hvp5,,
+HVP6,178,178,Y,1990 Census neighbourhood,donor_neighborhood,hvp6,,
+HUR1,179,179,Y,1990 Census neighbourhood,donor_neighborhood,hur1,,
+HUR2,180,180,Y,1990 Census neighbourhood,donor_neighborhood,hur2,,
+RHP1,181,181,Y,1990 Census neighbourhood,donor_neighborhood,rhp1,,
+RHP2,182,182,Y,1990 Census neighbourhood,donor_neighborhood,rhp2,,
+RHP3,183,183,Y,1990 Census neighbourhood,donor_neighborhood,rhp3,,
+RHP4,184,184,Y,1990 Census neighbourhood,donor_neighborhood,rhp4,,
+HUPA1,185,185,Y,1990 Census neighbourhood,donor_neighborhood,hupa1,,
+HUPA2,186,186,Y,1990 Census neighbourhood,donor_neighborhood,hupa2,,
+HUPA3,187,187,Y,1990 Census neighbourhood,donor_neighborhood,hupa3,,
+HUPA4,188,188,Y,1990 Census neighbourhood,donor_neighborhood,hupa4,,
+HUPA5,189,189,Y,1990 Census neighbourhood,donor_neighborhood,hupa5,,
+HUPA6,190,190,Y,1990 Census neighbourhood,donor_neighborhood,hupa6,,
+HUPA7,191,191,Y,1990 Census neighbourhood,donor_neighborhood,hupa7,,
+RP1,192,192,Y,1990 Census neighbourhood,donor_neighborhood,rp1,,
+RP2,193,193,Y,1990 Census neighbourhood,donor_neighborhood,rp2,,
+RP3,194,194,Y,1990 Census neighbourhood,donor_neighborhood,rp3,,
+RP4,195,195,Y,1990 Census neighbourhood,donor_neighborhood,rp4,,
+MSA,196,196,Y,1990 Census neighbourhood,donor_neighborhood,msa,,
+ADI,197,197,Y,1990 Census neighbourhood,donor_neighborhood,adi,,
+DMA,198,198,Y,1990 Census neighbourhood,donor_neighborhood,dma,,
+IC1,199,199,Y,1990 Census neighbourhood,donor_neighborhood,ic1,,
+IC2,200,200,Y,1990 Census neighbourhood,donor_neighborhood,ic2,,
+IC3,201,201,Y,1990 Census neighbourhood,donor_neighborhood,ic3,,
+IC4,202,202,Y,1990 Census neighbourhood,donor_neighborhood,ic4,,
+IC5,203,203,Y,1990 Census neighbourhood,donor_neighborhood,ic5,,
+IC6,204,204,Y,1990 Census neighbourhood,donor_neighborhood,ic6,,
+IC7,205,205,Y,1990 Census neighbourhood,donor_neighborhood,ic7,,
+IC8,206,206,Y,1990 Census neighbourhood,donor_neighborhood,ic8,,
+IC9,207,207,Y,1990 Census neighbourhood,donor_neighborhood,ic9,,
+IC10,208,208,Y,1990 Census neighbourhood,donor_neighborhood,ic10,,
+IC11,209,209,Y,1990 Census neighbourhood,donor_neighborhood,ic11,,
+IC12,210,210,Y,1990 Census neighbourhood,donor_neighborhood,ic12,,
+IC13,211,211,Y,1990 Census neighbourhood,donor_neighborhood,ic13,,
+IC14,212,212,Y,1990 Census neighbourhood,donor_neighborhood,ic14,,
+IC15,213,213,Y,1990 Census neighbourhood,donor_neighborhood,ic15,,
+IC16,214,214,Y,1990 Census neighbourhood,donor_neighborhood,ic16,,
+IC17,215,215,Y,1990 Census neighbourhood,donor_neighborhood,ic17,,
+IC18,216,216,Y,1990 Census neighbourhood,donor_neighborhood,ic18,,
+IC19,217,217,Y,1990 Census neighbourhood,donor_neighborhood,ic19,,
+IC20,218,218,Y,1990 Census neighbourhood,donor_neighborhood,ic20,,
+IC21,219,219,Y,1990 Census neighbourhood,donor_neighborhood,ic21,,
+IC22,220,220,Y,1990 Census neighbourhood,donor_neighborhood,ic22,,
+IC23,221,221,Y,1990 Census neighbourhood,donor_neighborhood,ic23,,
+HHAS1,222,222,Y,1990 Census neighbourhood,donor_neighborhood,hhas1,,
+HHAS2,223,223,Y,1990 Census neighbourhood,donor_neighborhood,hhas2,,
+HHAS3,224,224,Y,1990 Census neighbourhood,donor_neighborhood,hhas3,,
+HHAS4,225,225,Y,1990 Census neighbourhood,donor_neighborhood,hhas4,,
+MC1,226,226,Y,1990 Census neighbourhood,donor_neighborhood,mc1,,
+MC2,227,227,Y,1990 Census neighbourhood,donor_neighborhood,mc2,,
+MC3,228,228,Y,1990 Census neighbourhood,donor_neighborhood,mc3,,
+TPE1,229,229,Y,1990 Census neighbourhood,donor_neighborhood,tpe1,,
+TPE2,230,230,Y,1990 Census neighbourhood,donor_neighborhood,tpe2,,
+TPE3,231,231,Y,1990 Census neighbourhood,donor_neighborhood,tpe3,,
+TPE4,232,232,Y,1990 Census neighbourhood,donor_neighborhood,tpe4,,
+TPE5,233,233,Y,1990 Census neighbourhood,donor_neighborhood,tpe5,,
+TPE6,234,234,Y,1990 Census neighbourhood,donor_neighborhood,tpe6,,
+TPE7,235,235,Y,1990 Census neighbourhood,donor_neighborhood,tpe7,,
+TPE8,236,236,Y,1990 Census neighbourhood,donor_neighborhood,tpe8,,
+TPE9,237,237,Y,1990 Census neighbourhood,donor_neighborhood,tpe9,,
+PEC1,238,238,Y,1990 Census neighbourhood,donor_neighborhood,pec1,,
+PEC2,239,239,Y,1990 Census neighbourhood,donor_neighborhood,pec2,,
+TPE10,240,240,Y,1990 Census neighbourhood,donor_neighborhood,tpe10,,
+TPE11,241,241,Y,1990 Census neighbourhood,donor_neighborhood,tpe11,,
+TPE12,242,242,Y,1990 Census neighbourhood,donor_neighborhood,tpe12,,
+TPE13,243,243,Y,1990 Census neighbourhood,donor_neighborhood,tpe13,,
+LFC1,244,244,Y,1990 Census neighbourhood,donor_neighborhood,lfc1,,
+LFC2,245,245,Y,1990 Census neighbourhood,donor_neighborhood,lfc2,,
+LFC3,246,246,Y,1990 Census neighbourhood,donor_neighborhood,lfc3,,
+LFC4,247,247,Y,1990 Census neighbourhood,donor_neighborhood,lfc4,,
+LFC5,248,248,Y,1990 Census neighbourhood,donor_neighborhood,lfc5,,
+LFC6,249,249,Y,1990 Census neighbourhood,donor_neighborhood,lfc6,,
+LFC7,250,250,Y,1990 Census neighbourhood,donor_neighborhood,lfc7,,
+LFC8,251,251,Y,1990 Census neighbourhood,donor_neighborhood,lfc8,,
+LFC9,252,252,Y,1990 Census neighbourhood,donor_neighborhood,lfc9,,
+LFC10,253,253,Y,1990 Census neighbourhood,donor_neighborhood,lfc10,,
+OCC1,254,254,Y,1990 Census neighbourhood,donor_neighborhood,occ1,,
+OCC2,255,255,Y,1990 Census neighbourhood,donor_neighborhood,occ2,,
+OCC3,256,256,Y,1990 Census neighbourhood,donor_neighborhood,occ3,,
+OCC4,257,257,Y,1990 Census neighbourhood,donor_neighborhood,occ4,,
+OCC5,258,258,Y,1990 Census neighbourhood,donor_neighborhood,occ5,,
+OCC6,259,259,Y,1990 Census neighbourhood,donor_neighborhood,occ6,,
+OCC7,260,260,Y,1990 Census neighbourhood,donor_neighborhood,occ7,,
+OCC8,261,261,Y,1990 Census neighbourhood,donor_neighborhood,occ8,,
+OCC9,262,262,Y,1990 Census neighbourhood,donor_neighborhood,occ9,,
+OCC10,263,263,Y,1990 Census neighbourhood,donor_neighborhood,occ10,,
+OCC11,264,264,Y,1990 Census neighbourhood,donor_neighborhood,occ11,,
+OCC12,265,265,Y,1990 Census neighbourhood,donor_neighborhood,occ12,,
+OCC13,266,266,Y,1990 Census neighbourhood,donor_neighborhood,occ13,,
+EIC1,267,267,Y,1990 Census neighbourhood,donor_neighborhood,eic1,,
+EIC2,268,268,Y,1990 Census neighbourhood,donor_neighborhood,eic2,,
+EIC3,269,269,Y,1990 Census neighbourhood,donor_neighborhood,eic3,,
+EIC4,270,270,Y,1990 Census neighbourhood,donor_neighborhood,eic4,,
+EIC5,271,271,Y,1990 Census neighbourhood,donor_neighborhood,eic5,,
+EIC6,272,272,Y,1990 Census neighbourhood,donor_neighborhood,eic6,,
+EIC7,273,273,Y,1990 Census neighbourhood,donor_neighborhood,eic7,,
+EIC8,274,274,Y,1990 Census neighbourhood,donor_neighborhood,eic8,,
+EIC9,275,275,Y,1990 Census neighbourhood,donor_neighborhood,eic9,,
+EIC10,276,276,Y,1990 Census neighbourhood,donor_neighborhood,eic10,,
+EIC11,277,277,Y,1990 Census neighbourhood,donor_neighborhood,eic11,,
+EIC12,278,278,Y,1990 Census neighbourhood,donor_neighborhood,eic12,,
+EIC13,279,279,Y,1990 Census neighbourhood,donor_neighborhood,eic13,,
+EIC14,280,280,Y,1990 Census neighbourhood,donor_neighborhood,eic14,,
+EIC15,281,281,Y,1990 Census neighbourhood,donor_neighborhood,eic15,,
+EIC16,282,282,Y,1990 Census neighbourhood,donor_neighborhood,eic16,,
+OEDC1,283,283,Y,1990 Census neighbourhood,donor_neighborhood,oedc1,,
+OEDC2,284,284,Y,1990 Census neighbourhood,donor_neighborhood,oedc2,,
+OEDC3,285,285,Y,1990 Census neighbourhood,donor_neighborhood,oedc3,,
+OEDC4,286,286,Y,1990 Census neighbourhood,donor_neighborhood,oedc4,,
+OEDC5,287,287,Y,1990 Census neighbourhood,donor_neighborhood,oedc5,,
+OEDC6,288,288,Y,1990 Census neighbourhood,donor_neighborhood,oedc6,,
+OEDC7,289,289,Y,1990 Census neighbourhood,donor_neighborhood,oedc7,,
+EC1,290,290,Y,1990 Census neighbourhood,donor_neighborhood,ec1,,
+EC2,291,291,Y,1990 Census neighbourhood,donor_neighborhood,ec2,,
+EC3,292,292,Y,1990 Census neighbourhood,donor_neighborhood,ec3,,
+EC4,293,293,Y,1990 Census neighbourhood,donor_neighborhood,ec4,,
+EC5,294,294,Y,1990 Census neighbourhood,donor_neighborhood,ec5,,
+EC6,295,295,Y,1990 Census neighbourhood,donor_neighborhood,ec6,,
+EC7,296,296,Y,1990 Census neighbourhood,donor_neighborhood,ec7,,
+EC8,297,297,Y,1990 Census neighbourhood,donor_neighborhood,ec8,,
+SEC1,298,298,Y,1990 Census neighbourhood,donor_neighborhood,sec1,,
+SEC2,299,299,Y,1990 Census neighbourhood,donor_neighborhood,sec2,,
+SEC3,300,300,Y,1990 Census neighbourhood,donor_neighborhood,sec3,,
+SEC4,301,301,Y,1990 Census neighbourhood,donor_neighborhood,sec4,,
+SEC5,302,302,Y,1990 Census neighbourhood,donor_neighborhood,sec5,,
+AFC1,303,303,Y,1990 Census neighbourhood,donor_neighborhood,afc1,,
+AFC2,304,304,Y,1990 Census neighbourhood,donor_neighborhood,afc2,,
+AFC3,305,305,Y,1990 Census neighbourhood,donor_neighborhood,afc3,,
+AFC4,306,306,Y,1990 Census neighbourhood,donor_neighborhood,afc4,,
+AFC5,307,307,Y,1990 Census neighbourhood,donor_neighborhood,afc5,,
+AFC6,308,308,Y,1990 Census neighbourhood,donor_neighborhood,afc6,,
+VC1,309,309,Y,1990 Census neighbourhood,donor_neighborhood,vc1,,
+VC2,310,310,Y,1990 Census neighbourhood,donor_neighborhood,vc2,,
+VC3,311,311,Y,1990 Census neighbourhood,donor_neighborhood,vc3,,
+VC4,312,312,Y,1990 Census neighbourhood,donor_neighborhood,vc4,,
+ANC1,313,313,Y,1990 Census neighbourhood,donor_neighborhood,anc1,,
+ANC2,314,314,Y,1990 Census neighbourhood,donor_neighborhood,anc2,,
+ANC3,315,315,Y,1990 Census neighbourhood,donor_neighborhood,anc3,,
+ANC4,316,316,Y,1990 Census neighbourhood,donor_neighborhood,anc4,,
+ANC5,317,317,Y,1990 Census neighbourhood,donor_neighborhood,anc5,,
+ANC6,318,318,Y,1990 Census neighbourhood,donor_neighborhood,anc6,,
+ANC7,319,319,Y,1990 Census neighbourhood,donor_neighborhood,anc7,,
+ANC8,320,320,Y,1990 Census neighbourhood,donor_neighborhood,anc8,,
+ANC9,321,321,Y,1990 Census neighbourhood,donor_neighborhood,anc9,,
+ANC10,322,322,Y,1990 Census neighbourhood,donor_neighborhood,anc10,,
+ANC11,323,323,Y,1990 Census neighbourhood,donor_neighborhood,anc11,,
+ANC12,324,324,Y,1990 Census neighbourhood,donor_neighborhood,anc12,,
+ANC13,325,325,Y,1990 Census neighbourhood,donor_neighborhood,anc13,,
+ANC14,326,326,Y,1990 Census neighbourhood,donor_neighborhood,anc14,,
+ANC15,327,327,Y,1990 Census neighbourhood,donor_neighborhood,anc15,,
+POBC1,328,328,Y,1990 Census neighbourhood,donor_neighborhood,pobc1,,
+POBC2,329,329,Y,1990 Census neighbourhood,donor_neighborhood,pobc2,,
+LSC1,330,330,Y,1990 Census neighbourhood,donor_neighborhood,lsc1,,
+LSC2,331,331,Y,1990 Census neighbourhood,donor_neighborhood,lsc2,,
+LSC3,332,332,Y,1990 Census neighbourhood,donor_neighborhood,lsc3,,
+LSC4,333,333,Y,1990 Census neighbourhood,donor_neighborhood,lsc4,,
+VOC1,334,334,Y,1990 Census neighbourhood,donor_neighborhood,voc1,,
+VOC2,335,335,Y,1990 Census neighbourhood,donor_neighborhood,voc2,,
+VOC3,336,336,Y,1990 Census neighbourhood,donor_neighborhood,voc3,,
+HC1,337,337,Y,1990 Census neighbourhood,donor_neighborhood,hc1,,
+HC2,338,338,Y,1990 Census neighbourhood,donor_neighborhood,hc2,,
+HC3,339,339,Y,1990 Census neighbourhood,donor_neighborhood,hc3,,
+HC4,340,340,Y,1990 Census neighbourhood,donor_neighborhood,hc4,,
+HC5,341,341,Y,1990 Census neighbourhood,donor_neighborhood,hc5,,
+HC6,342,342,Y,1990 Census neighbourhood,donor_neighborhood,hc6,,
+HC7,343,343,Y,1990 Census neighbourhood,donor_neighborhood,hc7,,
+HC8,344,344,Y,1990 Census neighbourhood,donor_neighborhood,hc8,,
+HC9,345,345,Y,1990 Census neighbourhood,donor_neighborhood,hc9,,
+HC10,346,346,Y,1990 Census neighbourhood,donor_neighborhood,hc10,,
+HC11,347,347,Y,1990 Census neighbourhood,donor_neighborhood,hc11,,
+HC12,348,348,Y,1990 Census neighbourhood,donor_neighborhood,hc12,,
+HC13,349,349,Y,1990 Census neighbourhood,donor_neighborhood,hc13,,
+HC14,350,350,Y,1990 Census neighbourhood,donor_neighborhood,hc14,,
+HC15,351,351,Y,1990 Census neighbourhood,donor_neighborhood,hc15,,
+HC16,352,352,Y,1990 Census neighbourhood,donor_neighborhood,hc16,,
+HC17,353,353,Y,1990 Census neighbourhood,donor_neighborhood,hc17,,
+HC18,354,354,Y,1990 Census neighbourhood,donor_neighborhood,hc18,,
+HC19,355,355,Y,1990 Census neighbourhood,donor_neighborhood,hc19,,
+HC20,356,356,Y,1990 Census neighbourhood,donor_neighborhood,hc20,,
+HC21,357,357,Y,1990 Census neighbourhood,donor_neighborhood,hc21,,
+MHUC1,358,358,Y,1990 Census neighbourhood,donor_neighborhood,mhuc1,,
+MHUC2,359,359,Y,1990 Census neighbourhood,donor_neighborhood,mhuc2,,
+AC1,360,360,Y,1990 Census neighbourhood,donor_neighborhood,ac1,,
+AC2,361,361,Y,1990 Census neighbourhood,donor_neighborhood,ac2,,
+ADATE_2,362,362,Y,Promotion history: mail dates,donor_promotion,mail_date,97NK,wide to long
+ADATE_3,363,363,Y,Promotion history: mail dates,donor_promotion,mail_date,96NK,wide to long
+ADATE_4,364,364,Y,Promotion history: mail dates,donor_promotion,mail_date,96TK,wide to long
+ADATE_5,365,365,Y,Promotion history: mail dates,donor_promotion,mail_date,96SK,wide to long
+ADATE_6,366,366,Y,Promotion history: mail dates,donor_promotion,mail_date,96LL,wide to long
+ADATE_7,367,367,Y,Promotion history: mail dates,donor_promotion,mail_date,96G1,wide to long
+ADATE_8,368,368,Y,Promotion history: mail dates,donor_promotion,mail_date,96GK,wide to long
+ADATE_9,369,369,Y,Promotion history: mail dates,donor_promotion,mail_date,96CC,wide to long
+ADATE_10,370,370,Y,Promotion history: mail dates,donor_promotion,mail_date,96WL,wide to long
+ADATE_11,371,371,Y,Promotion history: mail dates,donor_promotion,mail_date,96X1,wide to long
+ADATE_12,372,372,Y,Promotion history: mail dates,donor_promotion,mail_date,96XK,wide to long
+ADATE_13,373,373,Y,Promotion history: mail dates,donor_promotion,mail_date,95FS,wide to long
+ADATE_14,374,374,Y,Promotion history: mail dates,donor_promotion,mail_date,95NK,wide to long
+ADATE_15,375,375,Y,Promotion history: mail dates,donor_promotion,mail_date,95TK,wide to long
+ADATE_16,376,376,Y,Promotion history: mail dates,donor_promotion,mail_date,95LL,wide to long
+ADATE_17,377,377,Y,Promotion history: mail dates,donor_promotion,mail_date,95G1,wide to long
+ADATE_18,378,378,Y,Promotion history: mail dates,donor_promotion,mail_date,95GK,wide to long
+ADATE_19,379,379,Y,Promotion history: mail dates,donor_promotion,mail_date,95CC,wide to long
+ADATE_20,380,380,Y,Promotion history: mail dates,donor_promotion,mail_date,95WL,wide to long
+ADATE_21,381,381,Y,Promotion history: mail dates,donor_promotion,mail_date,95X1,wide to long
+ADATE_22,382,382,Y,Promotion history: mail dates,donor_promotion,mail_date,95XK,wide to long
+ADATE_23,383,383,Y,Promotion history: mail dates,donor_promotion,mail_date,94FS,wide to long
+ADATE_24,384,384,Y,Promotion history: mail dates,donor_promotion,mail_date,94NK,wide to long
+RFA_2,385,385,Y,Promotion history: RFA status,donor_promotion,rfa_code,97NK,wide to long
+RFA_3,386,386,Y,Promotion history: RFA status,donor_promotion,rfa_code,96NK,wide to long
+RFA_4,387,387,Y,Promotion history: RFA status,donor_promotion,rfa_code,96TK,wide to long
+RFA_5,388,388,Y,Promotion history: RFA status,donor_promotion,rfa_code,96SK,wide to long
+RFA_6,389,389,Y,Promotion history: RFA status,donor_promotion,rfa_code,96LL,wide to long
+RFA_7,390,390,Y,Promotion history: RFA status,donor_promotion,rfa_code,96G1,wide to long
+RFA_8,391,391,Y,Promotion history: RFA status,donor_promotion,rfa_code,96GK,wide to long
+RFA_9,392,392,Y,Promotion history: RFA status,donor_promotion,rfa_code,96CC,wide to long
+RFA_10,393,393,Y,Promotion history: RFA status,donor_promotion,rfa_code,96WL,wide to long
+RFA_11,394,394,Y,Promotion history: RFA status,donor_promotion,rfa_code,96X1,wide to long
+RFA_12,395,395,Y,Promotion history: RFA status,donor_promotion,rfa_code,96XK,wide to long
+RFA_13,396,396,Y,Promotion history: RFA status,donor_promotion,rfa_code,95FS,wide to long
+RFA_14,397,397,Y,Promotion history: RFA status,donor_promotion,rfa_code,95NK,wide to long
+RFA_15,398,398,Y,Promotion history: RFA status,donor_promotion,rfa_code,95TK,wide to long
+RFA_16,399,399,Y,Promotion history: RFA status,donor_promotion,rfa_code,95LL,wide to long
+RFA_17,400,400,Y,Promotion history: RFA status,donor_promotion,rfa_code,95G1,wide to long
+RFA_18,401,401,Y,Promotion history: RFA status,donor_promotion,rfa_code,95GK,wide to long
+RFA_19,402,402,Y,Promotion history: RFA status,donor_promotion,rfa_code,95CC,wide to long
+RFA_20,403,403,Y,Promotion history: RFA status,donor_promotion,rfa_code,95WL,wide to long
+RFA_21,404,404,Y,Promotion history: RFA status,donor_promotion,rfa_code,95X1,wide to long
+RFA_22,405,405,Y,Promotion history: RFA status,donor_promotion,rfa_code,95XK,wide to long
+RFA_23,406,406,Y,Promotion history: RFA status,donor_promotion,rfa_code,94FS,wide to long
+RFA_24,407,407,Y,Promotion history: RFA status,donor_promotion,rfa_code,94NK,wide to long
+CARDPROM,408,408,Y,Promotion summaries,donor_summary,cardprom,,proposed table
+MAXADATE,409,409,Y,Promotion summaries,donor_summary,maxadate,,proposed table
+NUMPROM,410,410,Y,Promotion summaries,donor_summary,numprom,,proposed table
+CARDPM12,411,411,Y,Promotion summaries,donor_summary,cardpm12,,proposed table
+NUMPRM12,412,412,Y,Promotion summaries,donor_summary,numprm12,,proposed table
+RDATE_3,413,413,Y,Giving history: gift dates,gift,gift_date,96NK,wide to long
+RDATE_4,414,414,Y,Giving history: gift dates,gift,gift_date,96TK,wide to long
+RDATE_5,415,415,Y,Giving history: gift dates,gift,gift_date,96SK,wide to long
+RDATE_6,416,416,Y,Giving history: gift dates,gift,gift_date,96LL,wide to long
+RDATE_7,417,417,Y,Giving history: gift dates,gift,gift_date,96G1,wide to long
+RDATE_8,418,418,Y,Giving history: gift dates,gift,gift_date,96GK,wide to long
+RDATE_9,419,419,Y,Giving history: gift dates,gift,gift_date,96CC,wide to long
+RDATE_10,420,420,Y,Giving history: gift dates,gift,gift_date,96WL,wide to long
+RDATE_11,421,421,Y,Giving history: gift dates,gift,gift_date,96X1,wide to long
+RDATE_12,422,422,Y,Giving history: gift dates,gift,gift_date,96XK,wide to long
+RDATE_13,423,423,Y,Giving history: gift dates,gift,gift_date,95FS,wide to long
+RDATE_14,424,424,Y,Giving history: gift dates,gift,gift_date,95NK,wide to long
+RDATE_15,425,425,Y,Giving history: gift dates,gift,gift_date,95TK,wide to long
+RDATE_16,426,426,Y,Giving history: gift dates,gift,gift_date,95LL,wide to long
+RDATE_17,427,427,Y,Giving history: gift dates,gift,gift_date,95G1,wide to long
+RDATE_18,428,428,Y,Giving history: gift dates,gift,gift_date,95GK,wide to long
+RDATE_19,429,429,Y,Giving history: gift dates,gift,gift_date,95CC,wide to long
+RDATE_20,430,430,Y,Giving history: gift dates,gift,gift_date,95WL,wide to long
+RDATE_21,431,431,Y,Giving history: gift dates,gift,gift_date,95X1,wide to long
+RDATE_22,432,432,Y,Giving history: gift dates,gift,gift_date,95XK,wide to long
+RDATE_23,433,433,Y,Giving history: gift dates,gift,gift_date,94FS,wide to long
+RDATE_24,434,434,Y,Giving history: gift dates,gift,gift_date,94NK,wide to long
+RAMNT_3,435,435,Y,Giving history: gift amounts,gift,gift_amount,96NK,wide to long
+RAMNT_4,436,436,Y,Giving history: gift amounts,gift,gift_amount,96TK,wide to long
+RAMNT_5,437,437,Y,Giving history: gift amounts,gift,gift_amount,96SK,wide to long
+RAMNT_6,438,438,Y,Giving history: gift amounts,gift,gift_amount,96LL,wide to long
+RAMNT_7,439,439,Y,Giving history: gift amounts,gift,gift_amount,96G1,wide to long
+RAMNT_8,440,440,Y,Giving history: gift amounts,gift,gift_amount,96GK,wide to long
+RAMNT_9,441,441,Y,Giving history: gift amounts,gift,gift_amount,96CC,wide to long
+RAMNT_10,442,442,Y,Giving history: gift amounts,gift,gift_amount,96WL,wide to long
+RAMNT_11,443,443,Y,Giving history: gift amounts,gift,gift_amount,96X1,wide to long
+RAMNT_12,444,444,Y,Giving history: gift amounts,gift,gift_amount,96XK,wide to long
+RAMNT_13,445,445,Y,Giving history: gift amounts,gift,gift_amount,95FS,wide to long
+RAMNT_14,446,446,Y,Giving history: gift amounts,gift,gift_amount,95NK,wide to long
+RAMNT_15,447,447,Y,Giving history: gift amounts,gift,gift_amount,95TK,wide to long
+RAMNT_16,448,448,Y,Giving history: gift amounts,gift,gift_amount,95LL,wide to long
+RAMNT_17,449,449,Y,Giving history: gift amounts,gift,gift_amount,95G1,wide to long
+RAMNT_18,450,450,Y,Giving history: gift amounts,gift,gift_amount,95GK,wide to long
+RAMNT_19,451,451,Y,Giving history: gift amounts,gift,gift_amount,95CC,wide to long
+RAMNT_20,452,452,Y,Giving history: gift amounts,gift,gift_amount,95WL,wide to long
+RAMNT_21,453,453,Y,Giving history: gift amounts,gift,gift_amount,95X1,wide to long
+RAMNT_22,454,454,Y,Giving history: gift amounts,gift,gift_amount,95XK,wide to long
+RAMNT_23,455,455,Y,Giving history: gift amounts,gift,gift_amount,94FS,wide to long
+RAMNT_24,456,456,Y,Giving history: gift amounts,gift,gift_amount,94NK,wide to long
+RAMNTALL,457,457,Y,Giving summaries,donor_summary,ramntall,,proposed table; leakage unresolved for some fields
+NGIFTALL,458,458,Y,Giving summaries,donor_summary,ngiftall,,proposed table; leakage unresolved for some fields
+CARDGIFT,459,459,Y,Giving summaries,donor_summary,cardgift,,proposed table; leakage unresolved for some fields
+MINRAMNT,460,460,Y,Giving summaries,donor_summary,minramnt,,proposed table; leakage unresolved for some fields
+MINRDATE,461,461,Y,Giving summaries,donor_summary,minrdate,,proposed table; leakage unresolved for some fields
+MAXRAMNT,462,462,Y,Giving summaries,donor_summary,maxramnt,,proposed table; leakage unresolved for some fields
+MAXRDATE,463,463,Y,Giving summaries,donor_summary,maxrdate,,proposed table; leakage unresolved for some fields
+LASTGIFT,464,464,Y,Giving summaries,donor_summary,lastgift,,proposed table; leakage unresolved for some fields
+LASTDATE,465,465,Y,Giving summaries,donor_summary,lastdate,,proposed table; leakage unresolved for some fields
+FISTDATE,466,466,Y,Giving summaries,donor_summary,fistdate,,proposed table; leakage unresolved for some fields
+NEXTDATE,467,467,Y,Giving summaries,donor_summary,nextdate,,proposed table; leakage unresolved for some fields
+TIMELAG,468,468,Y,Giving summaries,donor_summary,timelag,,proposed table; leakage unresolved for some fields
+AVGGIFT,469,469,Y,Giving summaries,donor_summary,avggift,,proposed table; leakage unresolved for some fields
+CONTROLN,470,470,Y,Record key,donor,controln,,primary key
+TARGET_B,471,471,N,Targets,donor_target,target_b,,labels only
+TARGET_D,472,472,N,Targets,donor_target,target_d,,labels only
+HPHONE_D,473,473,Y,Phone indicator,donor,hphone_d,,
+RFA_2R,474,474,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,rfa_2r,,derived from RFA_2 or MDMAUD
+RFA_2F,475,475,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,rfa_2f,,derived from RFA_2 or MDMAUD
+RFA_2A,476,476,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,rfa_2a,,derived from RFA_2 or MDMAUD
+MDMAUD_R,477,477,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,mdmaud_r,,derived from RFA_2 or MDMAUD
+MDMAUD_F,478,478,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,mdmaud_f,,derived from RFA_2 or MDMAUD
+MDMAUD_A,479,479,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,mdmaud_a,,derived from RFA_2 or MDMAUD
+CLUSTER2,480,480,Y,Cluster and county size,donor,cluster2,,
+GEOCODE2,481,481,Y,Cluster and county size,donor,geocode2,,

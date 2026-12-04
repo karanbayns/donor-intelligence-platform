@@ -226,6 +226,8 @@ __marimo__/
 data/raw/
 data/processed/
 *.csv
+# every .csv file ignored except for docs/field_mapping.csv
+!docs/field_mapping.csv
 *.parquet
 *.zip
 
