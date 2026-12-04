@@ -8,7 +8,7 @@ Fundraising teams keep donor and gift records in relational databases, but decid
 
 This project builds an end-to-end system on public data: a SQL Server data mart, a model that ranks donors by their likelihood to give, and an AI agent that answers questions using the database, the model, and the project documentation. The agent is evaluated on a fixed set of test questions, so its accuracy is measured rather than assumed.
 
-**Intended users.** Fundraising and outreach staff who need ranked lists and clear answers without writing SQL, and analysts who maintain the data and review the results.
+**Intended users.** Fundraising and outreach staff who need ranked lists and clear answers without writing SQL queries, and analysts who maintain the data and review the results.
 
 **Success criteria.**
 - The model outperforms a simple baseline on held-out test data.
