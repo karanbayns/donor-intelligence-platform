@@ -22,11 +22,11 @@ GROUPS = [
     ("ODATEDW", "HIT", "Donor attributes", "donor", ""),
     ("MBCRAFT", "PUBOPP", "Mail order responses", "donor_lifestyle", ""),
     ("DATASRCE", "DATASRCE", "Overlay data source", "donor", ""),
-    ("MALEMILI", "FEDGOV", "Neighbourhood percentages", "donor_neighborhood", ""),
+    ("MALEMILI", "FEDGOV", "Neighbourhood percentages", "donor_neighbourhood", ""),
     ("SOLP3", "GEOCODE", "Solicitation limits and flags", "donor", ""),
     ("COLLECT1", "LIFESRC", "Donor interests", "donor_lifestyle", ""),
     ("PEPSTRFL", "PEPSTRFL", "PEP Star status", "donor", ""),
-    ("POP901", "AC2", "1990 Census neighbourhood", "donor_neighborhood", ""),
+    ("POP901", "AC2", "1990 Census neighbourhood", "donor_neighbourhood", ""),
     ("ADATE_2", "ADATE_24", "Promotion history: mail dates", "donor_promotion", "wide to long"),
     ("RFA_2", "RFA_24", "Promotion history: RFA status", "donor_promotion", "wide to long"),
     ("CARDPROM", "NUMPRM12", "Promotion summaries", "donor_summary", "proposed table"),
@@ -36,10 +36,27 @@ GROUPS = [
     ("CONTROLN", "CONTROLN", "Record key", "donor", "primary key"),
     ("TARGET_B", "TARGET_D", "Targets", "donor_target", "labels only"),
     ("HPHONE_D", "HPHONE_D", "Phone indicator", "donor", ""),
-    ("RFA_2R", "MDMAUD_A", "Byte splits of RFA_2 and MDMAUD", "not loaded to core", "copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"),
+    ("RFA_2R", "MDMAUD_A", "Byte splits of RFA_2 and MDMAUD", "not loaded to core",
+     "copies of RFA_2 and MDMAUD characters, verified by scripts/check_derived.py; kept in stg"),
     ("CLUSTER2", "GEOCODE2", "Cluster and county size", "donor", ""),
 ]
 WIDE_COLUMN = {"ADATE": "mail_date", "RFA": "rfa_code", "RDATE": "gift_date", "RAMNT": "gift_amount"}
+# Descriptive names for fields that are used often or whose source name is unclear.
+# Every other field keeps its source name in lowercase. See docs/erd.md.
+RENAMES = {
+    "PVASTATE": "chapter_region_code",
+    "DOB": "birth_date",
+    "ODATEDW": "origin_date",
+    "FISTDATE": "first_gift_date",
+    "NEXTDATE": "second_gift_date",
+    "LASTDATE": "last_gift_date",
+    "LASTGIFT": "last_gift_amount",
+    "MINRDATE": "min_gift_date",
+    "MINRAMNT": "min_gift_amount",
+    "MAXRDATE": "max_gift_date",
+    "MAXRAMNT": "max_gift_amount",
+    "MAXADATE": "last_promotion_date",
+}
 
 
 def dictionary(path):
@@ -100,6 +117,10 @@ def main():
     print(f"fields not assigned to any group: {unassigned}")
     problems += bool(unassigned)
 
+    missing_renames = [n for n in RENAMES if n not in names]
+    print(f"renamed fields not in dictionary: {missing_renames}")
+    problems += bool(missing_renames)
+
     rows = []
     for k, n in enumerate(names, 1):
         section, table, note = assign.get(n, ("", "UNASSIGNED", ""))
@@ -107,7 +128,7 @@ def main():
         if m:
             column, code = WIDE_COLUMN[m.group(1)], codes.get(int(m.group(2)), "NOT FOUND")
         else:
-            column, code = n.lower(), ""
+            column, code = RENAMES.get(n, n.lower()), ""
         rows.append({
             "source_field": n,
             "dictionary_order": k,
@@ -119,6 +140,17 @@ def main():
             "promotion_code": code,
             "note": note,
         })
+    # Wide fields share a column name by design (one row per promotion); every
+    # other destination column must be unique within its table.
+    pairs = Counter((r["destination_table"], r["destination_column"])
+                    for r in rows if not r["promotion_code"])
+    clashes = sorted(p for p, c in pairs.items() if c > 1)
+    print(f"duplicate column names within a table: {clashes}")
+    problems += bool(clashes)
+    left = [r["source_field"] for r in rows if r["destination_table"] in ("TO DECIDE", "UNASSIGNED")]
+    print(f"fields still marked TO DECIDE or UNASSIGNED: {left}")
+    problems += bool(left)
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
