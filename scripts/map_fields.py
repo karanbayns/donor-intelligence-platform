@@ -36,7 +36,7 @@ GROUPS = [
     ("CONTROLN", "CONTROLN", "Record key", "donor", "primary key"),
     ("TARGET_B", "TARGET_D", "Targets", "donor_target", "labels only"),
     ("HPHONE_D", "HPHONE_D", "Phone indicator", "donor", ""),
-    ("RFA_2R", "MDMAUD_A", "Byte splits of RFA_2 and MDMAUD", "TO DECIDE", "derived from RFA_2 or MDMAUD"),
+    ("RFA_2R", "MDMAUD_A", "Byte splits of RFA_2 and MDMAUD", "not loaded to core", "copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"),
     ("CLUSTER2", "GEOCODE2", "Cluster and county size", "donor", ""),
 ]
 WIDE_COLUMN = {"ADATE": "mail_date", "RFA": "rfa_code", "RDATE": "gift_date", "RAMNT": "gift_amount"}
