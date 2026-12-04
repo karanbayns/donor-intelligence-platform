@@ -472,11 +472,11 @@ CONTROLN,470,470,Y,Record key,donor,controln,,primary key
 TARGET_B,471,471,N,Targets,donor_target,target_b,,labels only
 TARGET_D,472,472,N,Targets,donor_target,target_d,,labels only
 HPHONE_D,473,473,Y,Phone indicator,donor,hphone_d,,
-RFA_2R,474,474,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,rfa_2r,,derived from RFA_2 or MDMAUD
-RFA_2F,475,475,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,rfa_2f,,derived from RFA_2 or MDMAUD
-RFA_2A,476,476,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,rfa_2a,,derived from RFA_2 or MDMAUD
-MDMAUD_R,477,477,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,mdmaud_r,,derived from RFA_2 or MDMAUD
-MDMAUD_F,478,478,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,mdmaud_f,,derived from RFA_2 or MDMAUD
-MDMAUD_A,479,479,Y,Byte splits of RFA_2 and MDMAUD,TO DECIDE,mdmaud_a,,derived from RFA_2 or MDMAUD
+RFA_2R,474,474,Y,Byte splits of RFA_2 and MDMAUD,not loaded to core,rfa_2r,,"copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"
+RFA_2F,475,475,Y,Byte splits of RFA_2 and MDMAUD,not loaded to core,rfa_2f,,"copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"
+RFA_2A,476,476,Y,Byte splits of RFA_2 and MDMAUD,not loaded to core,rfa_2a,,"copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"
+MDMAUD_R,477,477,Y,Byte splits of RFA_2 and MDMAUD,not loaded to core,mdmaud_r,,"copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"
+MDMAUD_F,478,478,Y,Byte splits of RFA_2 and MDMAUD,not loaded to core,mdmaud_f,,"copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"
+MDMAUD_A,479,479,Y,Byte splits of RFA_2 and MDMAUD,not loaded to core,mdmaud_a,,"copies of RFA_2 and MDMAUD bytes, verified by scripts/check_derived.py; kept in stg"
 CLUSTER2,480,480,Y,Cluster and county size,donor,cluster2,,
 GEOCODE2,481,481,Y,Cluster and county size,donor,geocode2,,
