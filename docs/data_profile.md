@@ -104,7 +104,7 @@ The 97NK mailing date (`ADATE_2`) is the point of prediction. A feature that inc
 
 These follow from the findings. One has been decided, and the others are made in later issues.
 
-- Decided: store `DOB` = `0` as `NULL` in the core schema. A value of `0` is not a valid YYMM date, because its month would be `00`. The staging schema keeps the source value unchanged. The meaning of `0` remains unresolved (item 1 below).
+- Decided: store `DOB` = `0` as `NULL` in the core schema. A value of `0` is not a valid YYMM date, because its month would be `00`. The staging schema keeps the source value unchanged. The meaning of `0` remains unresolved (see item 1 below).
 - Treat blank `AGE` as missing (M1-04).
 - Convert `DOB` to a four-digit YYMM value by restoring leading zeros, and decide how to treat month `00` (M1-06 or M1-07).
 - Choose which field represents the date of the first gift, `ODATEDW` or `FISTDATE` (M1-04).
