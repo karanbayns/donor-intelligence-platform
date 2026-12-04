@@ -15,9 +15,10 @@ Status labels:
 
 ```
 uv run scripts/profile_data.py --out report.txt
+uv run scripts/check_dates.py
 ```
 
-`scripts/profile_data.py` uses only the Python standard library. Two further one-off checks compared the learning and validation headers and, in the learning file only, examined the two halves of date values, the target value counts, and gift dates relative to the 97NK mailing date. Their results are recorded below. The documentation consulted is the data dictionary (`cup98dic.txt`) and the readme for the validation targets (`valtargt.readme`), both downloaded to `data/raw/docs/`.
+Both scripts use only the Python standard library. `scripts/profile_data.py` counts records, fields, keys, blanks, and zeros. `scripts/check_dates.py` checks the year and month of every date field. Two further one-off checks compared the learning and validation headers and, in the learning file only, examined the two halves of date values, the target value counts, and gift dates relative to the 97NK mailing date. Their results are recorded below. The documentation consulted is the data dictionary (`cup98dic.txt`) and the readme for the validation targets (`valtargt.readme`), both downloaded to `data/raw/docs/`.
 
 ## 1. Records, fields, delimiter, and header
 
@@ -41,17 +42,23 @@ uv run scripts/profile_data.py --out report.txt
 
 ## 3. Date formats
 
-| Fields | Documented | Observed | Status |
-|---|---|---|---|
-| `ODATEDW`, `MAXADATE` | YYMM | Four digits in every row | Confirmed |
-| `DOB` | YYMM | See below | Differs |
-| `ADATE_*`, `RDATE_*`, `MINRDATE`, `MAXRDATE`, `LASTDATE`, `FISTDATE`, `NEXTDATE` | Not stated | Four digits when present | Observed |
+`scripts/check_dates.py` checked every field whose name contains `DATE`, plus `DOB`, in both files. For each value that is not blank and not zero, it checked that the value has four digits and that the last two digits are a month from 01 to 12. `DOB` values shorter than four digits were padded with leading zeros before the check.
 
-- For `ADATE_2`, `ADATE_3`, `RDATE_3`, `RDATE_24`, and `LASTDATE`, the first two digits range from 93 to 98 and the last two digits range from 01 to 12. These fields are YYMM. The remaining date fields have the same four-digit shape but were not checked this way. Status: Observed for the five fields named.
-- `ADATE_2` (the 97NK mailing) is never blank, and its values are April 1997 or June 1997 (9704 or 9706). Status: Observed.
-- The dictionary maps promotion codes to field suffixes (for example, 97NK to `_2` and 96NK to `_3`) and states that the 97NK mailing was used to construct the target fields. `ADATE_2` is always 1997 and `ADATE_3` is always 1996, which agrees with this map. Status: Confirmed.
-- `DOB` in the learning file: 68,912 values have four digits, 23,661 are `0`, 45 are one digit from 1 to 9, 14 are two digits (10 to 12), and 2,780 are three digits whose last two digits range from 01 to 12. Every non-zero value shorter than four digits is therefore consistent with a YYMM value whose leading zeros were removed (for example, `501` is `0501`). The four-digit values were not checked digit by digit. Status: Differs. The values are stored without leading zeros, although they appear to follow YYMM.
+| Fields | Documented | Observed in both files | Status |
+|---|---|---|---|
+| `ODATEDW`, `MAXADATE` | YYMM | Four digits in every row; months 01 to 12 | Confirmed |
+| `DOB` | YYMM | Stored without leading zeros; after padding, months 01 to 12, except 2 validation values with month 00 | Differs |
+| `ADATE_*`, `RDATE_*`, `MINRDATE`, `MAXRDATE`, `LASTDATE`, `FISTDATE`, `NEXTDATE` | Not stated | Four digits when present; months 01 to 12 | Observed: YYMM |
+
+- No date field in either file contains a non-digit character or a value of another length. Status: Observed.
+- `DOB` in the learning file: 23,661 values are `0`, and 2,839 values are shorter than four digits (45 with one digit, 14 with two, and 2,780 with three). In the validation file: 24,016 values are `0`, and 2,823 values are shorter than four digits. Status: Differs. The values are stored without leading zeros, although they follow YYMM after padding.
+- 2 `DOB` values in the validation file have the month `00`. The learning file has none. Status: Unresolved.
+- `DOB` years range from 00 to 97 in both files, so some donors are recorded as born in the 1990s. The check reports ranges only, so the number of these values is not known. Status: Unresolved.
 - The century of `DOB` values with years 00 to 09 is not stated. Years 2000 to 2009 are impossible in data from 1997, which leaves 1900 to 1909. Status: Deduced.
+- `ADATE_2` (the 97NK mailing) is never blank, and its values are April 1997 to June 1997 (months 04 to 06). Status: Observed.
+- The dictionary maps promotion codes to field suffixes (for example, 97NK to `_2` and 96NK to `_3`) and states that the 97NK mailing was used to construct the target fields. In both files, every `ADATE_n` year is either the year in its promotion code or the year before (for example, `ADATE_23` for 94FS has years 93 to 94). Status: Confirmed.
+- Some `RDATE_n` years are earlier than the year of their promotion's mailing. For example, `RDATE_3` (96NK) includes 1993 in the validation file, and `RDATE_14` (95NK) includes 1994 in the learning file. The number of affected rows is not known. Status: Unresolved.
+- `ODATEDW` and `FISTDATE` are both documented as the date of the first gift, but their years differ: 83 to 97 for `ODATEDW` and 49 to 96 for `FISTDATE`, in both files. Status: Unresolved.
 - The field is named `FISTDATE` (not `FIRSTDATE`) in both the files and the dictionary. Status: Observed.
 
 ## 4. Missing-value conventions
@@ -61,8 +68,8 @@ The profiling script counted blanks and the literal value `0` only. Other codes 
 | Field | Documented | Observed (learning / validation) | Status |
 |---|---|---|---|
 | `AGE` | `0` means missing | 0 zeros in both files; 23,665 / 24,016 blanks | Differs: missing ages are blank |
-| `DOB` | No missing code stated | `0` in 23,661 learning rows | Unresolved: meaning of `0` |
-| `FISTDATE` | No missing code stated | `0` in 2 learning rows | Unresolved: meaning of `0` |
+| `DOB` | No missing code stated | `0` in 23,661 / 24,016 rows | Unresolved: meaning of `0` |
+| `FISTDATE` | No missing code stated | `0` in 2 / 2 rows | Unresolved: meaning of `0` |
 | `RDATE_n` and `RAMNT_n` | Blank not defined | Blank in identical counts for each suffix (for example, 95,170 / 96,152 for suffix 3) | Observed; blank likely means no gift, but the dictionary does not say so |
 | `NEXTDATE` | Blank not defined | 9,973 / 10,122 blanks | Unresolved |
 | `NOEXCH` | Values `_` and `X` | `0` in 95,085 / 96,044 rows | Differs: `0` is not a documented value |
@@ -98,7 +105,8 @@ The 97NK mailing date (`ADATE_2`) is the point of prediction. A feature that inc
 These follow from the findings and are made in later issues, not here.
 
 - Treat blank `AGE` as missing, and decide how to treat `DOB` = `0` (M1-04).
-- Convert `DOB` to a four-digit YYMM value by restoring leading zeros (M1-06 or M1-07).
+- Convert `DOB` to a four-digit YYMM value by restoring leading zeros, and decide how to treat month `00` (M1-06 or M1-07).
+- Choose which field represents the date of the first gift, `ODATEDW` or `FISTDATE` (M1-04).
 - Exclude any gift dated after `ADATE_2` from history features, and decide whether to use the unresolved giving summaries (M1-09 and M2).
 - Expose `TARGET_B` and `TARGET_D` only through the labels view (M1-09).
 
@@ -108,4 +116,7 @@ These follow from the findings and are made in later issues, not here.
 2. The meaning of blank in `NEXTDATE`, the Y/N interest fields, and the child presence fields.
 3. Whether the dictionary's `_` in flag fields stands for a blank, and what `0` in `NOEXCH` means.
 4. Whether the giving summaries other than `LASTGIFT` and `MAXRAMNT` include the 97NK gift.
-5. The date formats of the date fields not checked digit by digit in section 3, and the four-digit `DOB` values.
+5. What the 2 validation `DOB` values with month `00` mean.
+6. How many `DOB` values have years in the 1990s.
+7. Why some `RDATE_n` years are earlier than their promotion's mailing year, and how many rows are affected.
+8. Why `ODATEDW` and `FISTDATE`, both documented as the date of the first gift, have different ranges.
