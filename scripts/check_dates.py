@@ -28,9 +28,10 @@ def check(path):
         cols = [(i, h) for i, h in enumerate(header) if DATE_NAME.search(h)]
         stats = {h: dict(blank=0, zero=0, not_digits=0, padded=0, other_len=Counter(),
                          years=Counter(), months=Counter()) for _, h in cols}
-        rows = 0
+        rows = skipped = 0
         for row in reader:
             if len(row) != len(header):
+                skipped += 1
                 continue
             rows += 1
             for i, h in cols:
@@ -52,7 +53,7 @@ def check(path):
                     continue
                 s["years"][v[:2]] += 1
                 s["months"][v[2:]] += 1
-    return rows, stats
+    return rows, skipped, stats
 
 
 def main():
@@ -64,8 +65,9 @@ def main():
         if not path.is_file():
             print(f"\n=== {role}: {path} not found, skipped")
             continue
-        rows, stats = check(path)
-        print(f"\n=== {role}: {name}, {rows} rows")
+        rows, skipped, stats = check(path)
+        print(f"\n=== {role}: {name}, {rows} rows checked, "
+              f"{skipped} rows skipped because their field count differs from the header")
         print("column: checked | blank | zero | not digits | other lengths | "
               "DOB padded | year range | month range | months outside 01-12")
         for h, s in stats.items():

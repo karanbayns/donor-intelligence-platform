@@ -2,7 +2,7 @@
 """Download the KDD Cup 1998 files into data/raw/.
 
 Standard library only (Python 3.8 or later). The raw data is never committed.
-Run from anywhere:  python scripts/download_data.py
+Run from the repository root:  uv run scripts/download_data.py
 """
 
 import argparse

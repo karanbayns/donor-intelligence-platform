@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Profile the raw KDD Cup 1998 files. Standard library only (Python 3.8+).
 
-Usage: python scripts/profile_data.py [--raw data/raw] [--out FILE]
+Usage: uv run scripts/profile_data.py [--raw data/raw] [--out FILE]
 
 Prints observations only, as summary counts. No record-level values are
 printed. File roles are found by name, and every result is printed so it can
@@ -41,7 +41,7 @@ def shape(value):
 
 def profile(path):
     # utf-8-sig removes a byte order mark if present; errors="replace" keeps
-    # the run going on unexpected bytes and the count is reported below.
+    # the run going on unexpected bytes. Replaced bytes are not counted.
     with open(path, newline="", encoding="utf-8-sig", errors="replace") as handle:
         reader = csv.reader(handle)
         try:
