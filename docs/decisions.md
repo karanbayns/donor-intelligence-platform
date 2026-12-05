@@ -13,3 +13,11 @@
 - Decision: store DOB as `NULL` in the core schema when the source value is 0 or has a month outside 01 to 12.
 - Evidence: the dictionary states YYMM format; 0 and month 00 are not valid YYMM values. Counts are in `docs/data_profile.md`, section 3.
 - The staging schema keeps the source value unchanged.
+
+## D3: Staging load method (M1-05)
+
+- Decision: load the raw files with BULK INSERT run inside the container, after copying them in with `docker compose cp`.
+- Reason: BULK INSERT runs on the server and is part of T-SQL, so the load is defined in SQL. Copying the files into the container avoids a bind mount, so compose.yaml is unchanged.
+- Database name: donor_intelligence.
+- Staging tables keep the source column names and store every value as text. Blank values load as NULL: the NULL counts of AGE equal the blank counts in docs/data_profile.md (23,665 learning and 24,016 validation).
+- The row terminator is detected per file: LF for cup98LRN.txt and cup98VAL.txt, and CR LF for valtargt.txt.
