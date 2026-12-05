@@ -226,8 +226,11 @@ __marimo__/
 data/raw/
 data/processed/
 *.csv
-# every .csv file ignored except for docs/field_mapping.csv
+
+# every .csv file is gitignored except for the following files
+!docs/core_types.csv
 !docs/field_mapping.csv
+
 *.parquet
 *.zip
 
