@@ -78,6 +78,9 @@ The profiling script counted blanks and the literal value `0` only. Other codes 
 | `SOLP3` | Blank means can be mailed (default) | Blank in 95,232 / 96,205 rows | Confirmed |
 | `HOMEE`, `CARDS`, `PLATES` | Values Y/N | Blank in 94,525, 94,371, and 94,852 learning rows | Unresolved: blank not defined |
 | `CHILD03` | Values B, F, M | Blank in 94,266 / 95,158 rows | Unresolved: blank not defined |
+| `PVASTATE` | Values `E` and `P` | `P` in 1,453 / 1,473 rows, `E` in 5 / 3 rows, a single space in all other rows | Unresolved: meaning of the space |
+
+The blank counts above include two different raw representations: an empty field and a field containing only spaces. In each data file, 65 columns use space-only values (for example, `PVASTATE`, `MAILCODE`, `RECPGVG`, and `SOLP3`). No column has spaces around a non-blank value, and `valtargt.txt` has no space-only values. `BULK INSERT` loads an empty field as `NULL` but a space-only field as a space, so the staging tables keep both representations. The dictionary defines a space in `MAILCODE` as "Address is OK". Status: Observed.
 
 ## 5. Validation targets file
 
@@ -116,9 +119,12 @@ These follow from the findings. One has been decided, and the others are made in
 
 1. The meaning of `0` in `DOB` and `FISTDATE`.
 2. The meaning of blank in `NEXTDATE`, the Y/N interest fields, and the child presence fields.
-3. Whether the dictionary's `_` in flag fields stands for a blank, and what `0` in `NOEXCH` means.
-4. Whether the giving summaries other than `LASTGIFT` and `MAXRAMNT` include the 97NK gift.
-5. What the 2 validation `DOB` values with month `00` mean.
-6. How many `DOB` values have years in the 1990s.
-7. Why some `RDATE_n` years are earlier than their promotion's mailing year, and how many rows are affected.
-8. Why `ODATEDW` and `FISTDATE`, both documented as the date of the first gift, have different ranges.
+3. Does the dictionary's `_` in flag fields stand for a blank? What does `0` in `NOEXCH` mean?
+4. Do the giving summaries other than `LASTGIFT` and `MAXRAMNT` include the 97NK gift?
+5. What do the 2 validation `DOB` values with month `00` mean?
+6. How many `DOB` values have years in the 1990s?
+7. Some `RDATE_n` years are earlier than their promotion's mailing year. How many rows are affected by this?
+8. `ODATEDW` and `FISTDATE` are both documented as the date of the first gift, but they have different ranges.
+9. The meaning of a space-only value in each of the 65 columns that contain one, except `MAILCODE`.
+10. 361 promotion slots have a mail date (`ADATE_n`) but no RFA code (`RFA_n`).
+11. `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
