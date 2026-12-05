@@ -10,8 +10,9 @@
 
 ## D2: Missing and invalid DOB values (M1-03 finding, applied in M1-07)
 
-- Decision: store DOB as `NULL` in the core schema when the source value is 0 or has a month outside 01 to 12.
-- Evidence: the dictionary states YYMM format; 0 and month 00 are not valid YYMM values. Counts are in `docs/data_profile.md`, section 3.
+- Decision: store DOB as `NULL` in the core schema when the source value is 0.
+- Evidence: the dictionary states YYMM format, and 0 is not a valid YYMM value because its month would be 00. Counts are in `docs/data_profile.md`, section 3.
+- Not decided here: the treatment of the 2 validation values whose month is 00.
 - The staging schema keeps the source value unchanged.
 
 ## D3: Staging load method (M1-05)
