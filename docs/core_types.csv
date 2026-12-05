@@ -1,0 +1,409 @@
+table,column,sql_type,nullable,rule,source_fields,non_blank_values,max_length
+load_log,load_id,"int IDENTITY(1,1)",NOT NULL,design: load record key,,,
+load_log,table_name,varchar(128),NOT NULL,design,,,
+load_log,source_file,varchar(260),NULL,design,,,
+load_log,row_count,int,NOT NULL,design,,,
+load_log,loaded_at,datetime2(0),NOT NULL,design,,,
+donor,controln,int,NOT NULL,integer,CONTROLN,288146,6
+donor,sample,varchar(10),NOT NULL,design: source file of the record,,,
+donor,origin_date,date,NULL,date: YYMM field,ODATEDW,191779,4
+donor,osource,varchar(3),NULL,text: values that are not numbers,OSOURCE,189869,3
+donor,tcode,int,NULL,integer,TCODE,191779,5
+donor,state,varchar(2),NULL,text: values that are not numbers,STATE,191779,2
+donor,zip,varchar(6),NULL,text: values that are not numbers,ZIP,191779,6
+donor,mailcode,varchar(1),NULL,text: values that are not numbers,MAILCODE,2843,1
+donor,chapter_region_code,varchar(1),NULL,text: values that are not numbers,PVASTATE,2934,1
+donor,birth_date,date,NULL,date: YYMM field,DOB,191779,4
+donor,noexch,varchar(1),NULL,text: values that are not numbers,NOEXCH,191763,1
+donor,recinhse,varchar(1),NULL,text: values that are not numbers,RECINHSE,13585,1
+donor,recp3,varchar(1),NULL,text: values that are not numbers,RECP3,4117,1
+donor,recpgvg,varchar(1),NULL,text: values that are not numbers,RECPGVG,209,1
+donor,recsweep,varchar(1),NULL,text: values that are not numbers,RECSWEEP,3270,1
+donor,mdmaud,varchar(4),NULL,text: values that are not numbers,MDMAUD,191779,4
+donor,domain,varchar(2),NULL,text: values that are not numbers,DOMAIN,187049,2
+donor,cluster,varchar(2),NULL,text: whole numbers with a leading zero,CLUSTER,187049,2
+donor,age,tinyint,NULL,integer,AGE,144098,2
+donor,ageflag,varchar(1),NULL,text: values that are not numbers,AGEFLAG,132278,1
+donor,homeownr,varchar(1),NULL,text: values that are not numbers,HOMEOWNR,147042,1
+donor,child03,varchar(1),NULL,text: values that are not numbers,CHILD03,2355,1
+donor,child07,varchar(1),NULL,text: values that are not numbers,CHILD07,3143,1
+donor,child12,varchar(1),NULL,text: values that are not numbers,CHILD12,3577,1
+donor,child18,varchar(1),NULL,text: values that are not numbers,CHILD18,5582,1
+donor,numchld,tinyint,NULL,integer,NUMCHLD,24718,1
+donor,income,tinyint,NULL,integer,INCOME,148978,1
+donor,gender,varchar(1),NULL,text: values that are not numbers,GENDER,185867,1
+donor,wealth1,tinyint,NULL,integer,WEALTH1,101836,1
+donor,hit,tinyint,NULL,integer,HIT,191779,3
+donor,datasrce,tinyint,NULL,integer,DATASRCE,148995,1
+donor,solp3,varchar(2),NULL,text: whole numbers with a leading zero,SOLP3,342,2
+donor,solih,varchar(2),NULL,text: whole numbers with a leading zero,SOLIH,12552,2
+donor,major,varchar(1),NULL,text: values that are not numbers,MAJOR,569,1
+donor,wealth2,tinyint,NULL,integer,WEALTH2,103722,1
+donor,geocode,varchar(2),NULL,text: whole numbers with a leading zero,GEOCODE,30781,2
+donor,pepstrfl,varchar(1),NULL,text: values that are not numbers,PEPSTRFL,90908,1
+donor,hphone_d,tinyint,NULL,integer,HPHONE_D,191779,1
+donor,cluster2,tinyint,NULL,integer,CLUSTER2,191519,2
+donor,geocode2,varchar(1),NULL,text: values that are not numbers,GEOCODE2,191425,1
+promotion,promotion_code,char(4),NOT NULL,design: from the dictionary's code list,,,
+promotion,field_suffix,tinyint,NOT NULL,"design: field suffix, 2 to 24",,,
+promotion,promotion_year,smallint,NOT NULL,design: from the first two characters of the code,,,
+promotion,promotion_type,char(2),NOT NULL,design: last two characters of the code,,,
+promotion,promotion_type_description,varchar(200),NULL,design: from the dictionary,,,
+donor_neighbourhood,controln,int,NOT NULL,design: donor key,,,
+donor_neighbourhood,malemili,tinyint,NULL,integer,MALEMILI,191779,2
+donor_neighbourhood,malevet,tinyint,NULL,integer,MALEVET,191779,2
+donor_neighbourhood,vietvets,tinyint,NULL,integer,VIETVETS,191779,2
+donor_neighbourhood,wwiivets,tinyint,NULL,integer,WWIIVETS,191779,2
+donor_neighbourhood,localgov,tinyint,NULL,integer,LOCALGOV,191779,2
+donor_neighbourhood,stategov,tinyint,NULL,integer,STATEGOV,191779,2
+donor_neighbourhood,fedgov,tinyint,NULL,integer,FEDGOV,191779,2
+donor_neighbourhood,pop901,int,NULL,integer,POP901,191779,6
+donor_neighbourhood,pop902,smallint,NULL,integer,POP902,191779,5
+donor_neighbourhood,pop903,int,NULL,integer,POP903,191779,5
+donor_neighbourhood,pop90c1,tinyint,NULL,integer,POP90C1,191779,2
+donor_neighbourhood,pop90c2,tinyint,NULL,integer,POP90C2,191779,2
+donor_neighbourhood,pop90c3,tinyint,NULL,integer,POP90C3,191779,2
+donor_neighbourhood,pop90c4,tinyint,NULL,integer,POP90C4,191779,2
+donor_neighbourhood,pop90c5,tinyint,NULL,integer,POP90C5,191779,2
+donor_neighbourhood,eth1,tinyint,NULL,integer,ETH1,191779,2
+donor_neighbourhood,eth2,tinyint,NULL,integer,ETH2,191779,2
+donor_neighbourhood,eth3,tinyint,NULL,integer,ETH3,191779,2
+donor_neighbourhood,eth4,tinyint,NULL,integer,ETH4,191779,2
+donor_neighbourhood,eth5,tinyint,NULL,integer,ETH5,191779,2
+donor_neighbourhood,eth6,tinyint,NULL,integer,ETH6,191779,2
+donor_neighbourhood,eth7,tinyint,NULL,integer,ETH7,191779,2
+donor_neighbourhood,eth8,tinyint,NULL,integer,ETH8,191779,2
+donor_neighbourhood,eth9,tinyint,NULL,integer,ETH9,191779,2
+donor_neighbourhood,eth10,tinyint,NULL,integer,ETH10,191779,2
+donor_neighbourhood,eth11,tinyint,NULL,integer,ETH11,191779,2
+donor_neighbourhood,eth12,tinyint,NULL,integer,ETH12,191779,2
+donor_neighbourhood,eth13,tinyint,NULL,integer,ETH13,191779,2
+donor_neighbourhood,eth14,tinyint,NULL,integer,ETH14,191779,2
+donor_neighbourhood,eth15,tinyint,NULL,integer,ETH15,191779,2
+donor_neighbourhood,eth16,tinyint,NULL,integer,ETH16,191779,2
+donor_neighbourhood,age901,tinyint,NULL,integer,AGE901,191779,2
+donor_neighbourhood,age902,tinyint,NULL,integer,AGE902,191779,2
+donor_neighbourhood,age903,tinyint,NULL,integer,AGE903,191779,2
+donor_neighbourhood,age904,tinyint,NULL,integer,AGE904,191779,2
+donor_neighbourhood,age905,tinyint,NULL,integer,AGE905,191779,2
+donor_neighbourhood,age906,tinyint,NULL,integer,AGE906,191779,2
+donor_neighbourhood,age907,tinyint,NULL,integer,AGE907,191779,2
+donor_neighbourhood,chil1,tinyint,NULL,integer,CHIL1,191779,2
+donor_neighbourhood,chil2,tinyint,NULL,integer,CHIL2,191779,2
+donor_neighbourhood,chil3,tinyint,NULL,integer,CHIL3,191779,2
+donor_neighbourhood,agec1,tinyint,NULL,integer,AGEC1,191779,2
+donor_neighbourhood,agec2,tinyint,NULL,integer,AGEC2,191779,2
+donor_neighbourhood,agec3,tinyint,NULL,integer,AGEC3,191779,2
+donor_neighbourhood,agec4,tinyint,NULL,integer,AGEC4,191779,2
+donor_neighbourhood,agec5,tinyint,NULL,integer,AGEC5,191779,2
+donor_neighbourhood,agec6,tinyint,NULL,integer,AGEC6,191779,2
+donor_neighbourhood,agec7,tinyint,NULL,integer,AGEC7,191779,2
+donor_neighbourhood,chilc1,tinyint,NULL,integer,CHILC1,191779,2
+donor_neighbourhood,chilc2,tinyint,NULL,integer,CHILC2,191779,2
+donor_neighbourhood,chilc3,tinyint,NULL,integer,CHILC3,191779,2
+donor_neighbourhood,chilc4,tinyint,NULL,integer,CHILC4,191779,2
+donor_neighbourhood,chilc5,tinyint,NULL,integer,CHILC5,191779,2
+donor_neighbourhood,hhage1,tinyint,NULL,integer,HHAGE1,191779,2
+donor_neighbourhood,hhage2,tinyint,NULL,integer,HHAGE2,191779,2
+donor_neighbourhood,hhage3,tinyint,NULL,integer,HHAGE3,191779,2
+donor_neighbourhood,hhn1,tinyint,NULL,integer,HHN1,191779,2
+donor_neighbourhood,hhn2,tinyint,NULL,integer,HHN2,191779,2
+donor_neighbourhood,hhn3,tinyint,NULL,integer,HHN3,191779,2
+donor_neighbourhood,hhn4,tinyint,NULL,integer,HHN4,191779,2
+donor_neighbourhood,hhn5,tinyint,NULL,integer,HHN5,191779,2
+donor_neighbourhood,hhn6,tinyint,NULL,integer,HHN6,191779,2
+donor_neighbourhood,marr1,tinyint,NULL,integer,MARR1,191779,2
+donor_neighbourhood,marr2,tinyint,NULL,integer,MARR2,191779,2
+donor_neighbourhood,marr3,tinyint,NULL,integer,MARR3,191779,2
+donor_neighbourhood,marr4,tinyint,NULL,integer,MARR4,191779,2
+donor_neighbourhood,hhp1,smallint,NULL,integer,HHP1,191779,3
+donor_neighbourhood,hhp2,smallint,NULL,integer,HHP2,191779,3
+donor_neighbourhood,dw1,tinyint,NULL,integer,DW1,191779,2
+donor_neighbourhood,dw2,tinyint,NULL,integer,DW2,191779,2
+donor_neighbourhood,dw3,tinyint,NULL,integer,DW3,191779,2
+donor_neighbourhood,dw4,tinyint,NULL,integer,DW4,191779,2
+donor_neighbourhood,dw5,tinyint,NULL,integer,DW5,191779,2
+donor_neighbourhood,dw6,tinyint,NULL,integer,DW6,191779,2
+donor_neighbourhood,dw7,tinyint,NULL,integer,DW7,191779,2
+donor_neighbourhood,dw8,tinyint,NULL,integer,DW8,191779,2
+donor_neighbourhood,dw9,tinyint,NULL,integer,DW9,191779,2
+donor_neighbourhood,hv1,smallint,NULL,integer,HV1,191779,4
+donor_neighbourhood,hv2,smallint,NULL,integer,HV2,191779,4
+donor_neighbourhood,hv3,tinyint,NULL,integer,HV3,191779,2
+donor_neighbourhood,hv4,tinyint,NULL,integer,HV4,191779,2
+donor_neighbourhood,hu1,tinyint,NULL,integer,HU1,191779,2
+donor_neighbourhood,hu2,tinyint,NULL,integer,HU2,191779,2
+donor_neighbourhood,hu3,tinyint,NULL,integer,HU3,191779,2
+donor_neighbourhood,hu4,tinyint,NULL,integer,HU4,191779,2
+donor_neighbourhood,hu5,tinyint,NULL,integer,HU5,191779,2
+donor_neighbourhood,hhd1,tinyint,NULL,integer,HHD1,191779,2
+donor_neighbourhood,hhd2,tinyint,NULL,integer,HHD2,191779,2
+donor_neighbourhood,hhd3,tinyint,NULL,integer,HHD3,191779,2
+donor_neighbourhood,hhd4,tinyint,NULL,integer,HHD4,191779,2
+donor_neighbourhood,hhd5,tinyint,NULL,integer,HHD5,191779,2
+donor_neighbourhood,hhd6,tinyint,NULL,integer,HHD6,191779,2
+donor_neighbourhood,hhd7,tinyint,NULL,integer,HHD7,191779,2
+donor_neighbourhood,hhd8,tinyint,NULL,integer,HHD8,191779,2
+donor_neighbourhood,hhd9,tinyint,NULL,integer,HHD9,191779,2
+donor_neighbourhood,hhd10,tinyint,NULL,integer,HHD10,191779,2
+donor_neighbourhood,hhd11,tinyint,NULL,integer,HHD11,191779,2
+donor_neighbourhood,hhd12,tinyint,NULL,integer,HHD12,191779,2
+donor_neighbourhood,ethc1,tinyint,NULL,integer,ETHC1,191779,2
+donor_neighbourhood,ethc2,tinyint,NULL,integer,ETHC2,191779,2
+donor_neighbourhood,ethc3,tinyint,NULL,integer,ETHC3,191779,2
+donor_neighbourhood,ethc4,tinyint,NULL,integer,ETHC4,191779,2
+donor_neighbourhood,ethc5,tinyint,NULL,integer,ETHC5,191779,2
+donor_neighbourhood,ethc6,tinyint,NULL,integer,ETHC6,191779,2
+donor_neighbourhood,hvp1,tinyint,NULL,integer,HVP1,191779,2
+donor_neighbourhood,hvp2,tinyint,NULL,integer,HVP2,191779,2
+donor_neighbourhood,hvp3,tinyint,NULL,integer,HVP3,191779,2
+donor_neighbourhood,hvp4,tinyint,NULL,integer,HVP4,191779,2
+donor_neighbourhood,hvp5,tinyint,NULL,integer,HVP5,191779,2
+donor_neighbourhood,hvp6,tinyint,NULL,integer,HVP6,191779,2
+donor_neighbourhood,hur1,tinyint,NULL,integer,HUR1,191779,2
+donor_neighbourhood,hur2,tinyint,NULL,integer,HUR2,191779,2
+donor_neighbourhood,rhp1,tinyint,NULL,integer,RHP1,191779,2
+donor_neighbourhood,rhp2,tinyint,NULL,integer,RHP2,191779,2
+donor_neighbourhood,rhp3,tinyint,NULL,integer,RHP3,191779,2
+donor_neighbourhood,rhp4,tinyint,NULL,integer,RHP4,191779,2
+donor_neighbourhood,hupa1,tinyint,NULL,integer,HUPA1,191779,2
+donor_neighbourhood,hupa2,tinyint,NULL,integer,HUPA2,191779,2
+donor_neighbourhood,hupa3,tinyint,NULL,integer,HUPA3,191779,2
+donor_neighbourhood,hupa4,tinyint,NULL,integer,HUPA4,191779,2
+donor_neighbourhood,hupa5,tinyint,NULL,integer,HUPA5,191779,2
+donor_neighbourhood,hupa6,tinyint,NULL,integer,HUPA6,191779,2
+donor_neighbourhood,hupa7,tinyint,NULL,integer,HUPA7,191779,2
+donor_neighbourhood,rp1,tinyint,NULL,integer,RP1,191779,2
+donor_neighbourhood,rp2,tinyint,NULL,integer,RP2,191779,2
+donor_neighbourhood,rp3,tinyint,NULL,integer,RP3,191779,2
+donor_neighbourhood,rp4,tinyint,NULL,integer,RP4,191779,2
+donor_neighbourhood,msa,smallint,NULL,integer,MSA,191519,4
+donor_neighbourhood,adi,smallint,NULL,integer,ADI,191519,3
+donor_neighbourhood,dma,smallint,NULL,integer,DMA,191519,3
+donor_neighbourhood,ic1,smallint,NULL,integer,IC1,191779,4
+donor_neighbourhood,ic2,smallint,NULL,integer,IC2,191779,4
+donor_neighbourhood,ic3,smallint,NULL,integer,IC3,191779,4
+donor_neighbourhood,ic4,smallint,NULL,integer,IC4,191779,4
+donor_neighbourhood,ic5,int,NULL,integer,IC5,191779,6
+donor_neighbourhood,ic6,tinyint,NULL,integer,IC6,191779,2
+donor_neighbourhood,ic7,tinyint,NULL,integer,IC7,191779,2
+donor_neighbourhood,ic8,tinyint,NULL,integer,IC8,191779,2
+donor_neighbourhood,ic9,tinyint,NULL,integer,IC9,191779,2
+donor_neighbourhood,ic10,tinyint,NULL,integer,IC10,191779,2
+donor_neighbourhood,ic11,tinyint,NULL,integer,IC11,191779,2
+donor_neighbourhood,ic12,tinyint,NULL,integer,IC12,191779,2
+donor_neighbourhood,ic13,tinyint,NULL,integer,IC13,191779,2
+donor_neighbourhood,ic14,tinyint,NULL,integer,IC14,191779,2
+donor_neighbourhood,ic15,tinyint,NULL,integer,IC15,191779,2
+donor_neighbourhood,ic16,tinyint,NULL,integer,IC16,191779,2
+donor_neighbourhood,ic17,tinyint,NULL,integer,IC17,191779,2
+donor_neighbourhood,ic18,tinyint,NULL,integer,IC18,191779,2
+donor_neighbourhood,ic19,tinyint,NULL,integer,IC19,191779,2
+donor_neighbourhood,ic20,tinyint,NULL,integer,IC20,191779,2
+donor_neighbourhood,ic21,tinyint,NULL,integer,IC21,191779,2
+donor_neighbourhood,ic22,tinyint,NULL,integer,IC22,191779,2
+donor_neighbourhood,ic23,tinyint,NULL,integer,IC23,191779,2
+donor_neighbourhood,hhas1,tinyint,NULL,integer,HHAS1,191779,2
+donor_neighbourhood,hhas2,tinyint,NULL,integer,HHAS2,191779,2
+donor_neighbourhood,hhas3,tinyint,NULL,integer,HHAS3,191779,2
+donor_neighbourhood,hhas4,tinyint,NULL,integer,HHAS4,191779,2
+donor_neighbourhood,mc1,tinyint,NULL,integer,MC1,191779,2
+donor_neighbourhood,mc2,tinyint,NULL,integer,MC2,191779,2
+donor_neighbourhood,mc3,tinyint,NULL,integer,MC3,191779,2
+donor_neighbourhood,tpe1,tinyint,NULL,integer,TPE1,191779,2
+donor_neighbourhood,tpe2,tinyint,NULL,integer,TPE2,191779,2
+donor_neighbourhood,tpe3,tinyint,NULL,integer,TPE3,191779,2
+donor_neighbourhood,tpe4,tinyint,NULL,integer,TPE4,191779,2
+donor_neighbourhood,tpe5,tinyint,NULL,integer,TPE5,191779,2
+donor_neighbourhood,tpe6,tinyint,NULL,integer,TPE6,191779,2
+donor_neighbourhood,tpe7,tinyint,NULL,integer,TPE7,191779,2
+donor_neighbourhood,tpe8,tinyint,NULL,integer,TPE8,191779,2
+donor_neighbourhood,tpe9,tinyint,NULL,integer,TPE9,191779,2
+donor_neighbourhood,pec1,tinyint,NULL,integer,PEC1,191779,2
+donor_neighbourhood,pec2,tinyint,NULL,integer,PEC2,191779,2
+donor_neighbourhood,tpe10,tinyint,NULL,integer,TPE10,191779,2
+donor_neighbourhood,tpe11,tinyint,NULL,integer,TPE11,191779,2
+donor_neighbourhood,tpe12,tinyint,NULL,integer,TPE12,191779,2
+donor_neighbourhood,tpe13,tinyint,NULL,integer,TPE13,191779,2
+donor_neighbourhood,lfc1,tinyint,NULL,integer,LFC1,191779,2
+donor_neighbourhood,lfc2,tinyint,NULL,integer,LFC2,191779,2
+donor_neighbourhood,lfc3,tinyint,NULL,integer,LFC3,191779,2
+donor_neighbourhood,lfc4,tinyint,NULL,integer,LFC4,191779,2
+donor_neighbourhood,lfc5,tinyint,NULL,integer,LFC5,191779,2
+donor_neighbourhood,lfc6,tinyint,NULL,integer,LFC6,191779,2
+donor_neighbourhood,lfc7,tinyint,NULL,integer,LFC7,191779,2
+donor_neighbourhood,lfc8,tinyint,NULL,integer,LFC8,191779,2
+donor_neighbourhood,lfc9,tinyint,NULL,integer,LFC9,191779,2
+donor_neighbourhood,lfc10,tinyint,NULL,integer,LFC10,191779,2
+donor_neighbourhood,occ1,tinyint,NULL,integer,OCC1,191779,2
+donor_neighbourhood,occ2,tinyint,NULL,integer,OCC2,191779,2
+donor_neighbourhood,occ3,tinyint,NULL,integer,OCC3,191779,2
+donor_neighbourhood,occ4,tinyint,NULL,integer,OCC4,191779,2
+donor_neighbourhood,occ5,tinyint,NULL,integer,OCC5,191779,2
+donor_neighbourhood,occ6,tinyint,NULL,integer,OCC6,191779,2
+donor_neighbourhood,occ7,tinyint,NULL,integer,OCC7,191779,2
+donor_neighbourhood,occ8,tinyint,NULL,integer,OCC8,191779,2
+donor_neighbourhood,occ9,tinyint,NULL,integer,OCC9,191779,2
+donor_neighbourhood,occ10,tinyint,NULL,integer,OCC10,191779,2
+donor_neighbourhood,occ11,tinyint,NULL,integer,OCC11,191779,2
+donor_neighbourhood,occ12,tinyint,NULL,integer,OCC12,191779,2
+donor_neighbourhood,occ13,tinyint,NULL,integer,OCC13,191779,2
+donor_neighbourhood,eic1,tinyint,NULL,integer,EIC1,191779,2
+donor_neighbourhood,eic2,tinyint,NULL,integer,EIC2,191779,2
+donor_neighbourhood,eic3,tinyint,NULL,integer,EIC3,191779,2
+donor_neighbourhood,eic4,tinyint,NULL,integer,EIC4,191779,2
+donor_neighbourhood,eic5,tinyint,NULL,integer,EIC5,191779,2
+donor_neighbourhood,eic6,tinyint,NULL,integer,EIC6,191779,2
+donor_neighbourhood,eic7,tinyint,NULL,integer,EIC7,191779,2
+donor_neighbourhood,eic8,tinyint,NULL,integer,EIC8,191779,2
+donor_neighbourhood,eic9,tinyint,NULL,integer,EIC9,191779,2
+donor_neighbourhood,eic10,tinyint,NULL,integer,EIC10,191779,2
+donor_neighbourhood,eic11,tinyint,NULL,integer,EIC11,191779,2
+donor_neighbourhood,eic12,tinyint,NULL,integer,EIC12,191779,2
+donor_neighbourhood,eic13,tinyint,NULL,integer,EIC13,191779,2
+donor_neighbourhood,eic14,tinyint,NULL,integer,EIC14,191779,2
+donor_neighbourhood,eic15,tinyint,NULL,integer,EIC15,191779,2
+donor_neighbourhood,eic16,tinyint,NULL,integer,EIC16,191779,2
+donor_neighbourhood,oedc1,tinyint,NULL,integer,OEDC1,191779,2
+donor_neighbourhood,oedc2,tinyint,NULL,integer,OEDC2,191779,2
+donor_neighbourhood,oedc3,tinyint,NULL,integer,OEDC3,191779,2
+donor_neighbourhood,oedc4,tinyint,NULL,integer,OEDC4,191779,2
+donor_neighbourhood,oedc5,tinyint,NULL,integer,OEDC5,191779,2
+donor_neighbourhood,oedc6,tinyint,NULL,integer,OEDC6,191779,2
+donor_neighbourhood,oedc7,tinyint,NULL,integer,OEDC7,191779,2
+donor_neighbourhood,ec1,tinyint,NULL,integer,EC1,191779,3
+donor_neighbourhood,ec2,tinyint,NULL,integer,EC2,191779,2
+donor_neighbourhood,ec3,tinyint,NULL,integer,EC3,191779,2
+donor_neighbourhood,ec4,tinyint,NULL,integer,EC4,191779,2
+donor_neighbourhood,ec5,tinyint,NULL,integer,EC5,191779,2
+donor_neighbourhood,ec6,tinyint,NULL,integer,EC6,191779,2
+donor_neighbourhood,ec7,tinyint,NULL,integer,EC7,191779,2
+donor_neighbourhood,ec8,tinyint,NULL,integer,EC8,191779,2
+donor_neighbourhood,sec1,tinyint,NULL,integer,SEC1,191779,2
+donor_neighbourhood,sec2,tinyint,NULL,integer,SEC2,191779,2
+donor_neighbourhood,sec3,tinyint,NULL,integer,SEC3,191779,2
+donor_neighbourhood,sec4,tinyint,NULL,integer,SEC4,191779,2
+donor_neighbourhood,sec5,tinyint,NULL,integer,SEC5,191779,2
+donor_neighbourhood,afc1,tinyint,NULL,integer,AFC1,191779,2
+donor_neighbourhood,afc2,tinyint,NULL,integer,AFC2,191779,2
+donor_neighbourhood,afc3,tinyint,NULL,integer,AFC3,191779,2
+donor_neighbourhood,afc4,tinyint,NULL,integer,AFC4,191779,2
+donor_neighbourhood,afc5,tinyint,NULL,integer,AFC5,191779,2
+donor_neighbourhood,afc6,tinyint,NULL,integer,AFC6,191779,2
+donor_neighbourhood,vc1,tinyint,NULL,integer,VC1,191779,2
+donor_neighbourhood,vc2,tinyint,NULL,integer,VC2,191779,2
+donor_neighbourhood,vc3,tinyint,NULL,integer,VC3,191779,2
+donor_neighbourhood,vc4,tinyint,NULL,integer,VC4,191779,2
+donor_neighbourhood,anc1,tinyint,NULL,integer,ANC1,191779,2
+donor_neighbourhood,anc2,tinyint,NULL,integer,ANC2,191779,2
+donor_neighbourhood,anc3,tinyint,NULL,integer,ANC3,191779,2
+donor_neighbourhood,anc4,tinyint,NULL,integer,ANC4,191779,2
+donor_neighbourhood,anc5,tinyint,NULL,integer,ANC5,191779,2
+donor_neighbourhood,anc6,tinyint,NULL,integer,ANC6,191779,2
+donor_neighbourhood,anc7,tinyint,NULL,integer,ANC7,191779,2
+donor_neighbourhood,anc8,tinyint,NULL,integer,ANC8,191779,2
+donor_neighbourhood,anc9,tinyint,NULL,integer,ANC9,191779,2
+donor_neighbourhood,anc10,tinyint,NULL,integer,ANC10,191779,2
+donor_neighbourhood,anc11,tinyint,NULL,integer,ANC11,191779,2
+donor_neighbourhood,anc12,tinyint,NULL,integer,ANC12,191779,2
+donor_neighbourhood,anc13,tinyint,NULL,integer,ANC13,191779,2
+donor_neighbourhood,anc14,tinyint,NULL,integer,ANC14,191779,2
+donor_neighbourhood,anc15,tinyint,NULL,integer,ANC15,191779,2
+donor_neighbourhood,pobc1,tinyint,NULL,integer,POBC1,191779,2
+donor_neighbourhood,pobc2,tinyint,NULL,integer,POBC2,191779,2
+donor_neighbourhood,lsc1,tinyint,NULL,integer,LSC1,191779,2
+donor_neighbourhood,lsc2,tinyint,NULL,integer,LSC2,191779,2
+donor_neighbourhood,lsc3,tinyint,NULL,integer,LSC3,191779,2
+donor_neighbourhood,lsc4,tinyint,NULL,integer,LSC4,191779,2
+donor_neighbourhood,voc1,tinyint,NULL,integer,VOC1,191779,2
+donor_neighbourhood,voc2,tinyint,NULL,integer,VOC2,191779,2
+donor_neighbourhood,voc3,tinyint,NULL,integer,VOC3,191779,2
+donor_neighbourhood,hc1,tinyint,NULL,integer,HC1,191779,2
+donor_neighbourhood,hc2,tinyint,NULL,integer,HC2,191779,2
+donor_neighbourhood,hc3,tinyint,NULL,integer,HC3,191779,2
+donor_neighbourhood,hc4,tinyint,NULL,integer,HC4,191779,2
+donor_neighbourhood,hc5,tinyint,NULL,integer,HC5,191779,2
+donor_neighbourhood,hc6,tinyint,NULL,integer,HC6,191779,2
+donor_neighbourhood,hc7,tinyint,NULL,integer,HC7,191779,2
+donor_neighbourhood,hc8,tinyint,NULL,integer,HC8,191779,2
+donor_neighbourhood,hc9,tinyint,NULL,integer,HC9,191779,2
+donor_neighbourhood,hc10,tinyint,NULL,integer,HC10,191779,2
+donor_neighbourhood,hc11,tinyint,NULL,integer,HC11,191779,2
+donor_neighbourhood,hc12,tinyint,NULL,integer,HC12,191779,2
+donor_neighbourhood,hc13,tinyint,NULL,integer,HC13,191779,2
+donor_neighbourhood,hc14,tinyint,NULL,integer,HC14,191779,2
+donor_neighbourhood,hc15,tinyint,NULL,integer,HC15,191779,2
+donor_neighbourhood,hc16,tinyint,NULL,integer,HC16,191779,2
+donor_neighbourhood,hc17,tinyint,NULL,integer,HC17,191779,2
+donor_neighbourhood,hc18,tinyint,NULL,integer,HC18,191779,2
+donor_neighbourhood,hc19,tinyint,NULL,integer,HC19,191779,2
+donor_neighbourhood,hc20,tinyint,NULL,integer,HC20,191779,2
+donor_neighbourhood,hc21,tinyint,NULL,integer,HC21,191779,2
+donor_neighbourhood,mhuc1,tinyint,NULL,integer,MHUC1,191779,2
+donor_neighbourhood,mhuc2,tinyint,NULL,integer,MHUC2,191779,1
+donor_neighbourhood,ac1,tinyint,NULL,integer,AC1,191779,2
+donor_neighbourhood,ac2,tinyint,NULL,integer,AC2,191779,2
+donor_lifestyle,controln,int,NOT NULL,design: donor key,,,
+donor_lifestyle,mbcraft,tinyint,NULL,integer,MBCRAFT,85569,1
+donor_lifestyle,mbgarden,tinyint,NULL,integer,MBGARDEN,85569,1
+donor_lifestyle,mbbooks,tinyint,NULL,integer,MBBOOKS,85569,1
+donor_lifestyle,mbcolect,tinyint,NULL,integer,MBCOLECT,85456,1
+donor_lifestyle,magfaml,tinyint,NULL,integer,MAGFAML,85569,1
+donor_lifestyle,magfem,tinyint,NULL,integer,MAGFEM,85569,1
+donor_lifestyle,magmale,tinyint,NULL,integer,MAGMALE,85569,1
+donor_lifestyle,pubgardn,tinyint,NULL,integer,PUBGARDN,85569,1
+donor_lifestyle,pubculin,tinyint,NULL,integer,PUBCULIN,85569,1
+donor_lifestyle,pubhlth,tinyint,NULL,integer,PUBHLTH,85569,1
+donor_lifestyle,pubdoity,tinyint,NULL,integer,PUBDOITY,85569,1
+donor_lifestyle,pubnewfn,tinyint,NULL,integer,PUBNEWFN,85569,1
+donor_lifestyle,pubphoto,tinyint,NULL,integer,PUBPHOTO,85569,1
+donor_lifestyle,pubopp,tinyint,NULL,integer,PUBOPP,85569,1
+donor_lifestyle,collect1,varchar(1),NULL,text: values that are not numbers,COLLECT1,10333,1
+donor_lifestyle,veterans,varchar(1),NULL,text: values that are not numbers,VETERANS,20963,1
+donor_lifestyle,bible,varchar(1),NULL,text: values that are not numbers,BIBLE,17708,1
+donor_lifestyle,catlg,varchar(1),NULL,text: values that are not numbers,CATLG,15881,1
+donor_lifestyle,homee,varchar(1),NULL,text: values that are not numbers,HOMEE,1796,1
+donor_lifestyle,pets,varchar(1),NULL,text: values that are not numbers,PETS,28855,1
+donor_lifestyle,cdplay,varchar(1),NULL,text: values that are not numbers,CDPLAY,24678,1
+donor_lifestyle,stereo,varchar(1),NULL,text: values that are not numbers,STEREO,25771,1
+donor_lifestyle,pcowners,varchar(1),NULL,text: values that are not numbers,PCOWNERS,21026,1
+donor_lifestyle,photo,varchar(1),NULL,text: values that are not numbers,PHOTO,9647,1
+donor_lifestyle,crafts,varchar(1),NULL,text: values that are not numbers,CRAFTS,16263,1
+donor_lifestyle,fisher,varchar(1),NULL,text: values that are not numbers,FISHER,14421,1
+donor_lifestyle,gardenin,varchar(1),NULL,text: values that are not numbers,GARDENIN,27024,1
+donor_lifestyle,boats,varchar(1),NULL,text: values that are not numbers,BOATS,4002,1
+donor_lifestyle,walker,varchar(1),NULL,text: values that are not numbers,WALKER,21010,1
+donor_lifestyle,kidstuff,varchar(1),NULL,text: values that are not numbers,KIDSTUFF,3031,1
+donor_lifestyle,cards,varchar(1),NULL,text: values that are not numbers,CARDS,2032,1
+donor_lifestyle,plates,varchar(1),NULL,text: values that are not numbers,PLATES,1123,1
+donor_lifestyle,lifesrc,tinyint,NULL,integer,LIFESRC,82954,1
+donor_summary,controln,int,NOT NULL,design: donor key,,,
+donor_summary,cardprom,tinyint,NULL,integer,CARDPROM,191779,2
+donor_summary,last_promotion_date,date,NULL,date: YYMM field,MAXADATE,191779,4
+donor_summary,numprom,tinyint,NULL,integer,NUMPROM,191779,3
+donor_summary,cardpm12,tinyint,NULL,integer,CARDPM12,191779,2
+donor_summary,numprm12,tinyint,NULL,integer,NUMPRM12,191779,2
+donor_summary,ramntall,"decimal(7,2)",NULL,decimal,RAMNTALL,191779,7
+donor_summary,ngiftall,tinyint,NULL,integer,NGIFTALL,191779,3
+donor_summary,cardgift,tinyint,NULL,integer,CARDGIFT,191779,2
+donor_summary,min_gift_amount,"decimal(6,2)",NULL,decimal,MINRAMNT,191779,6
+donor_summary,min_gift_date,date,NULL,date: YYMM field,MINRDATE,191779,4
+donor_summary,max_gift_amount,"decimal(7,2)",NULL,decimal,MAXRAMNT,191779,7
+donor_summary,max_gift_date,date,NULL,date: YYMM field,MAXRDATE,191779,4
+donor_summary,last_gift_amount,"decimal(7,2)",NULL,decimal,LASTGIFT,191779,7
+donor_summary,last_gift_date,date,NULL,date: YYMM field,LASTDATE,191779,4
+donor_summary,first_gift_date,date,NULL,date: YYMM field,FISTDATE,191779,4
+donor_summary,second_gift_date,date,NULL,date: YYMM field,NEXTDATE,171684,4
+donor_summary,timelag,smallint,NULL,integer,TIMELAG,171684,4
+donor_summary,avggift,"decimal(14,10)",NULL,decimal,AVGGIFT,191779,12
+donor_target,controln,int,NOT NULL,design: donor key,,,
+donor_target,target_b,tinyint,NOT NULL,integer,TARGET_B,191779,1
+donor_target,target_d,"decimal(5,2)",NOT NULL,decimal,TARGET_D,191779,5
+donor_promotion,controln,int,NOT NULL,design: donor key,,,
+donor_promotion,promotion_code,char(4),NOT NULL,design: promotion key,,,
+donor_promotion,mail_date,date,NOT NULL,date: YYMM field,ADATE_2 to ADATE_24 (23 fields),3325709,4
+donor_promotion,rfa_code,varchar(3),NULL,text: values that are not numbers,RFA_2 to RFA_24 (23 fields),3325348,3
+gift,controln,int,NOT NULL,design: donor key,,,
+gift,promotion_code,char(4),NOT NULL,design: promotion key,,,
+gift,gift_date,date,NOT NULL,date: YYMM field,RDATE_3 to RDATE_24 (22 fields),558000,4
+gift,gift_amount,"decimal(7,2)",NULL,decimal,RAMNT_3 to RAMNT_24 (22 fields),558000,7
