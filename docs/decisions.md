@@ -19,5 +19,7 @@
 - Decision: load the raw files with BULK INSERT run inside the container, after copying them in with `docker compose cp`.
 - Reason: BULK INSERT runs on the server and is part of T-SQL, so the load is defined in SQL. Copying the files into the container avoids a bind mount, so compose.yaml is unchanged.
 - Database name: donor_intelligence.
-- Staging tables keep the source column names and store every value as text. Blank values load as NULL: the NULL counts of AGE equal the blank counts in docs/data_profile.md (23,665 learning and 24,016 validation).
+- Staging tables keep the source column names and store every value as text.
+- Empty fields load as NULL: the NULL counts of AGE equal its blank counts in docs/data_profile.md (23,665 learning and 24,016 validation).
+- Space-only fields load as a space, not as NULL. In each data file, 65 columns contain space-only values (docs/data_profile.md, section 4).
 - The row terminator is detected per file: LF for cup98LRN.txt and cup98VAL.txt, and CR LF for valtargt.txt.
