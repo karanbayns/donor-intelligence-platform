@@ -33,6 +33,7 @@ Both scripts use only the Python standard library. `scripts/profile_data.py` cou
 - The only fields in the learning file that are not in the validation file are `TARGET_B` and `TARGET_D`. Status: Observed.
 - The learning header contains no duplicate field names. Status: Observed.
 - `CONTROLN` is field 470 of 481 in the learning file, not the first field. The first field is `ODATEDW`. Status: Observed.
+- The learning and validation files use LF line endings, and `valtargt.txt` uses CR LF line endings. Status: Observed.
 
 ## 2. Record key
 
