@@ -1,0 +1,54 @@
+Changed database context to 'donor_intelligence'.
+donors_with_history
+-------------------
+189128
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 8 ms, elapsed time = 8 ms.
+donors_with_history gifts_before amount_before
+------------------- ------------ -------------
+189128 557939 7655453.83
+Table 'gift'. Scan count 9, logical reads 1823, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'donor_promotion'. Scan count 9, logical reads 11377, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Rows Executes StmtText StmtId NodeId Parent PhysicalOp LogicalOp Argument DefinedValues EstimateRows EstimateIO EstimateCPU AvgRowSize TotalSubtreeCost OutputList Warnings Type Parallel EstimateExecutions
+---- -------- -------- ------ ------ ------ ---------- --------- -------- ------------- ------------ ---------- ----------- ---------- ---------------- ---------- -------- ---- -------- ------------------
+1 1 WITH mail AS (
+    SELECT controln, mail_date
+    FROM core.donor_promotion
+    WHERE promotion_code = '97NK'
+),
+history AS (
+    SELECT g.controln, COUNT(*) AS gifts_before, SUM(g.gift_amount) AS amount_before,
+           MAX(g.gift_date) AS last_gift_before
+    FROM core.gift AS g
+    JOIN mail AS m ON m.controln = g.controln
+    WHERE g.gift_date < m.mail_date
+    GROUP BY g.controln
+)
+SELECT COUNT(*) AS donors_with_history,
+       SUM(gifts_before) AS gifts_before,
+       SUM(amount_before) AS amount_before
+FROM history 1 1 0 NULL NULL NULL NULL 1.0 NULL NULL NULL 11.168693 NULL NULL SELECT 0 NULL
+1 1   |--Parallelism(Gather Streams) 1 2 1 Parallelism Gather Streams NULL NULL 1.0 0.0 2.8504288E-2 32 11.168693 [Expr1006], [Expr1007], [Expr1008] NULL PLAN_ROW 1 1.0
+1 8        |--Compute Scalar(DEFINE:([Expr1006]=CONVERT_IMPLICIT(int,[Expr1030],0), [Expr1007]=CASE WHEN [Expr1031]=(0) THEN NULL ELSE [Expr1032] END, [Expr1008]=CASE WHEN [Expr1033]=(0) THEN NULL ELSE [Expr1034] END)) 1 3 2 Compute Scalar Compute Scalar DEFINE:([Expr1006]=CONVERT_IMPLICIT(int,[Expr1030],0), [Expr1007]=CASE WHEN [Expr1031]=(0) THEN NULL ELSE [Expr1032] END, [Expr1008]=CASE WHEN [Expr1033]=(0) THEN NULL ELSE [Expr1034] END) [Expr1006]=CONVERT_IMPLICIT(int,[Expr1030],0), [Expr1007]=CASE WHEN [Expr1031]=(0) THEN NULL ELSE [Expr1032] END, [Expr1008]=CASE WHEN [Expr1033]=(0) THEN NULL ELSE [Expr1034] END 1.0 0.0 0.0 32 11.140188 [Expr1006], [Expr1007], [Expr1008] NULL PLAN_ROW 1 1.0
+1 8             |--Hash Match(Aggregate, HASH:() DEFINE:([Expr1030]=COUNT(*), [Expr1031]=COUNT_BIG([Expr1003]), [Expr1032]=SUM([Expr1003]), [Expr1033]=COUNT_BIG([Expr1004]), [Expr1034]=SUM([Expr1004]))) 1 4 3 Hash Match Aggregate HASH:() [Expr1030]=COUNT(*), [Expr1031]=COUNT_BIG([Expr1003]), [Expr1032]=SUM([Expr1003]), [Expr1033]=COUNT_BIG([Expr1004]), [Expr1034]=SUM([Expr1004]) 1.0 0.0 2.0673722E-3 32 11.140188 [Expr1030], [Expr1031], [Expr1032], [Expr1033], [Expr1034] NULL PLAN_ROW 1 1.0
+189128 8                  |--Compute Scalar(DEFINE:([Expr1003]=CONVERT_IMPLICIT(int,[Expr1027],0), [Expr1004]=CASE WHEN [Expr1028]=(0) THEN NULL ELSE [Expr1029] END)) 1 5 4 Compute Scalar Compute Scalar DEFINE:([Expr1003]=CONVERT_IMPLICIT(int,[Expr1027],0), [Expr1004]=CASE WHEN [Expr1028]=(0) THEN NULL ELSE [Expr1029] END) [Expr1003]=CONVERT_IMPLICIT(int,[Expr1027],0), [Expr1004]=CASE WHEN [Expr1028]=(0) THEN NULL ELSE [Expr1029] END 29229.553 0.0 0.0 28 11.138121 [Expr1003], [Expr1004] NULL PLAN_ROW 1 1.0
+189128 8                       |--Hash Match(Aggregate, HASH:([g].[controln]) DEFINE:([Expr1027]=COUNT(*), [Expr1028]=COUNT_BIG([donor_intelligence].[core].[gift].[gift_amount] as [g].[gift_amount]), [Expr1029]=SUM([donor_intelligence].[core].[gift].[gift_amount] as [g].[gift_amount]))) 1 6 5 Hash Match Aggregate HASH:([g].[controln]) [Expr1027]=COUNT(*), [Expr1028]=COUNT_BIG([donor_intelligence].[core].[gift].[gift_amount] as [g].[gift_amount]), [Expr1029]=SUM([donor_intelligence].[core].[gift].[gift_amount] as [g].[gift_amount]) 29229.553 0.0 1.6532937E-2 28 11.138121 [Expr1027], [Expr1028], [Expr1029] NULL PLAN_ROW 1 1.0
+557939 8                            |--Adaptive Join 1 7 6 Adaptive Join Inner Join NULL [g].[controln] = ([g].[controln], [g].[controln]), [g].[gift_amount] = ([g].[gift_amount], [g].[gift_amount]) 32325.309 0.0 1.6162654E-4 16 11.12175 [g].[controln], [g].[gift_amount] NULL PLAN_ROW 1 1.0
+191779 8                                 |--Clustered Index Scan(OBJECT:([donor_intelligence].[core].[donor_promotion].[pk_donor_promotion]),  WHERE:([donor_intelligence].[core].[donor_promotion].[promotion_code]='97NK')) 1 9 7 Clustered Index Scan Clustered Index Scan OBJECT:([donor_intelligence].[core].[donor_promotion].[pk_donor_promotion]),  WHERE:([donor_intelligence].[core].[donor_promotion].[promotion_code]='97NK') [donor_intelligence].[core].[donor_promotion].[controln], [donor_intelligence].[core].[donor_promotion].[mail_date] 192660.52 8.2409029 0.91460925 18 9.1555119 [donor_intelligence].[core].[donor_promotion].[controln], [donor_intelligence].[core].[donor_promotion].[mail_date] NULL PLAN_ROW 1 1.0
+558000 8                                 |--Clustered Index Scan(OBJECT:([donor_intelligence].[core].[gift].[pk_gift] AS [g]),  WHERE:(PROBE([Opt_Bitmap1026],[donor_intelligence].[core].[gift].[controln] as [g].[controln]))) 1 11 7 Clustered Index Scan Clustered Index Scan OBJECT:([donor_intelligence].[core].[gift].[pk_gift] AS [g]),  WHERE:(PROBE([Opt_Bitmap1026],[donor_intelligence].[core].[gift].[controln] as [g].[controln])) [g].[controln], [g].[gift_date], [g].[gift_amount] 55800.0 1.2823843 0.15334976 19 1.435734 [g].[controln], [g].[gift_date], [g].[gift_amount] NULL PLAN_ROW 1 1.0
+0 0                                 |--Clustered Index Seek(OBJECT:([donor_intelligence].[core].[gift].[pk_gift] AS [g]), SEEK:([g].[controln]=[donor_intelligence].[core].[donor_promotion].[controln]),  WHERE:([donor_intelligence].[core].[gift].[gift_date] as [g].[gift_date]<[donor_intelligence].[core].[donor_promotion].[mail_date]) ORDERED FORWARD) 1 14 7 Clustered Index Seek Clustered Index Seek OBJECT:([donor_intelligence].[core].[gift].[pk_gift] AS [g]), SEEK:([g].[controln]=[donor_intelligence].[core].[donor_promotion].[controln]),  WHERE:([donor_intelligence].[core].[gift].[gift_date] as [g].[gift_date]<[donor_intelligence].[core].[donor_promotion].[mail_date]) ORDERED FORWARD [g].[controln], [g].[gift_amount] 1.0 0.003125 1.6050451E-4 19 11.140188 [g].[controln], [g].[gift_amount] NULL PLAN_ROW 1 192660.52
+
+ SQL Server Execution Times:
+   CPU time = 538 ms,  elapsed time = 88 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
