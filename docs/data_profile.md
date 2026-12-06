@@ -115,7 +115,8 @@ These follow from the findings. Four have been decided, and the others are made 
 - Decided: blank `AGE` values are stored as `NULL` (`docs/erd.md`).
 - Decided: `DOB` is converted directly from YYMM to a date, which handles the missing leading zeros, and the 2 values with month `00` are stored as `NULL` (`docs/decisions.md`, D4).
 - Decided: both `ODATEDW` and `FISTDATE` are kept in the core schema, as `origin_date` and `first_gift_date`, and the choice between them for modelling is made in M2 (`docs/erd.md`).
-- Exclude any gift dated after `ADATE_2` from history features, and decide whether to use the unresolved giving summaries (M1-09 and M2).
+- Exclude any gift dated on or after `ADATE_2` from history features, and decide whether to use the unresolved giving summaries (M1-09 and M2).
+- Build history features only from promotions with suffix 3 or higher, because the 97NK mailing (suffix 2) was used to construct the targets (section 3) (M1-09).
 - Expose `TARGET_B` and `TARGET_D` only through the labels view (M1-09).
 
 ## Unresolved items
