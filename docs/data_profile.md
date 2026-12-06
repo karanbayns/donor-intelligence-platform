@@ -18,7 +18,7 @@ uv run scripts/profile_data.py --out report.txt
 uv run scripts/check_dates.py
 ```
 
-Both scripts use only the Python standard library. `scripts/profile_data.py` counts records, fields, keys, blanks, and zeros. `scripts/check_dates.py` checks the year and month of every date field. Two further one-off checks compared the learning and validation headers and, in the learning file only, examined the two halves of date values, the target value counts, and gift dates relative to the 97NK mailing date. Their results are recorded below. The documentation consulted is the data dictionary (`cup98dic.txt`) and the readme for the validation targets (`valtargt.readme`), both downloaded to `data/raw/docs/`.
+Both scripts use only the Python standard library. `scripts/profile_data.py` counts records, fields, keys, blanks, and zeros. `scripts/check_dates.py` checks the year and month of every date field. Two further one-off checks compared the learning and validation headers and, in the learning file only, examined the two halves of date values, the target value counts, and gift dates relative to the 97NK mailing date. Their results are recorded below. Later findings came from the scripts of later issues (`scripts/generate_staging_sql.py` for line endings and `scripts/generate_load_sql.py` for NUL characters) and from one-off checks of the raw files (the `PVASTATE` values, the space-only values, and the comparison of `ODATEDW` with `FISTDATE`); the one-off checks are not kept as scripts in this repository. The documentation consulted is the data dictionary (`cup98dic.txt`) and the readme for the validation targets (`valtargt.readme`), both downloaded to `data/raw/docs/`.
 
 ## 1. Records, fields, delimiter, and header
 
@@ -109,12 +109,12 @@ The 97NK mailing date (`ADATE_2`) is the point of prediction. A feature that inc
 
 ## Decisions carried forward
 
-These follow from the findings. One has been decided, and the others are made in later issues.
+These follow from the findings. Four have been decided, and the others are made in later issues.
 
-- Decided: store `DOB` = `0` as `NULL` in the core schema. A value of `0` is not a valid YYMM date, because its month would be `00`. The staging schema keeps the source value unchanged. The meaning of `0` remains unresolved (see item 1 below).
-- Treat blank `AGE` as missing (M1-04).
-- Convert `DOB` to a four-digit YYMM value by restoring leading zeros, and decide how to treat month `00` (M1-06 or M1-07).
-- Choose which field represents the date of the first gift, `ODATEDW` or `FISTDATE` (M1-04).
+- Decided: `DOB` = `0` is stored as `NULL` in the core schema (`docs/decisions.md`, D2). The meaning of `0` remains unresolved (item 1 below).
+- Decided: blank `AGE` values are stored as `NULL` (`docs/erd.md`).
+- Decided: `DOB` is converted directly from YYMM to a date, which handles the missing leading zeros, and the 2 values with month `00` are stored as `NULL` (`docs/decisions.md`, D4).
+- Decided: both `ODATEDW` and `FISTDATE` are kept in the core schema, as `origin_date` and `first_gift_date`, and the choice between them for modelling is made in M2 (`docs/erd.md`).
 - Exclude any gift dated after `ADATE_2` from history features, and decide whether to use the unresolved giving summaries (M1-09 and M2).
 - Expose `TARGET_B` and `TARGET_D` only through the labels view (M1-09).
 
@@ -122,12 +122,12 @@ These follow from the findings. One has been decided, and the others are made in
 
 1. The meaning of `0` in `DOB` and `FISTDATE`.
 2. The meaning of blank in `NEXTDATE`, the Y/N interest fields, and the child presence fields.
-3. Does the dictionary's `_` in flag fields stand for a blank? What does `0` in `NOEXCH` mean?
-4. Do the giving summaries other than `LASTGIFT` and `MAXRAMNT` include the 97NK gift?
-5. What do the 2 validation `DOB` values with month `00` mean?
-6. How many `DOB` values have years in the 1990s?
-7. Some `RDATE_n` years are earlier than their promotion's mailing year. How many rows are affected by this?
+3. Whether the dictionary's `_` in flag fields stands for a blank, and what `0` in `NOEXCH` means.
+4. Whether the giving summaries other than `LASTGIFT` and `MAXRAMNT` include the 97NK gift.
+5. What the 2 validation `DOB` values with month `00` mean.
+6. How many `DOB` values have years in the 1990s.
+7. Why some `RDATE_n` years are earlier than their promotion's mailing year, and how many rows are affected.
 8. Why `ODATEDW` and `FISTDATE`, both documented as the date of the first gift, differ. In the learning file they fall in the same month for 16,620 donors (17%); `ODATEDW` is earlier for 61,159 and later for 17,631. Of the donors whose dates differ, 72,897 differ by 12 months or less. The validation file shows the same pattern.
 9. The meaning of a space-only value in each of the 65 columns that contain one, except `MAILCODE`.
-10. 361 promotion slots have a mail date (`ADATE_n`) but no RFA code (`RFA_n`).
-11. `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
+10. Why 361 promotion slots, across the learning and validation files, have a mail date (`ADATE_n`) but no RFA code (`RFA_n`).
+11. Why `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
