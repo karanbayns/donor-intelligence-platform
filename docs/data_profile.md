@@ -124,7 +124,7 @@ These follow from the findings. One has been decided, and the others are made in
 5. What do the 2 validation `DOB` values with month `00` mean?
 6. How many `DOB` values have years in the 1990s?
 7. Some `RDATE_n` years are earlier than their promotion's mailing year. How many rows are affected by this?
-8. `ODATEDW` and `FISTDATE` are both documented as the date of the first gift, but they have different ranges.
+8. Why `ODATEDW` and `FISTDATE`, both documented as the date of the first gift, differ. In the learning file they fall in the same month for 16,620 donors (17%); `ODATEDW` is earlier for 61,159 and later for 17,631. Of the donors whose dates differ, 72,897 differ by 12 months or less. The validation file shows the same pattern.
 9. The meaning of a space-only value in each of the 65 columns that contain one, except `MAILCODE`.
 10. 361 promotion slots have a mail date (`ADATE_n`) but no RFA code (`RFA_n`).
 11. `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
