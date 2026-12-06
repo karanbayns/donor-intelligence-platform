@@ -22,11 +22,11 @@ flowchart LR
     S1 --> C[core tables]
     S2 --> C
     S3 --> C
-    C --> M1[mart.donor_features]
-    C --> M2[mart.donor_labels]
+    C --> M1[mart.donor_profile]
+    C --> M2[mart.gift_history]
+    M2 --> M3[mart.donor_rfa_asof]
+    C --> M4[mart.training_labels]
 ```
-
-The staging table names and the mart view names are proposals. M1-05 and M1-09 confirm them.
 
 ## Core tables
 
@@ -77,7 +77,8 @@ erDiagram
     }
     PROMOTION {
         string promotion_code PK
-        int suffix
+        int field_suffix
+        int promotion_year
         string promotion_type
     }
     DONOR_PROMOTION {
@@ -99,13 +100,37 @@ erDiagram
     }
     LOAD_LOG {
         int load_id PK
-        string file_name
+        string table_name
+        string source_file
         int row_count
         datetime loaded_at
     }
 ```
 
-The diagram shows keys and a few example columns only. The full column list is in `field_mapping.csv`. In `donor_neighbourhood`, `donor_lifestyle`, `donor_summary`, `donor_promotion`, `gift`, and `donor_target`, `controln` is also a foreign key to `donor`. In `donor_promotion` and `gift`, `promotion_code` is also a foreign key to `promotion`. Data types are placeholders, and M1-06 sets them.
+The diagram shows keys and a few example columns only. The full column list is in `field_mapping.csv`. In `donor_neighbourhood`, `donor_lifestyle`, `donor_summary`, `donor_promotion`, `gift`, and `donor_target`, `controln` is also a foreign key to `donor`. In `donor_promotion` and `gift`, `promotion_code` is also a foreign key to `promotion`. The data types in the diagram are simplified; the actual type of every column, chosen from the observed values in M1-06, is listed in `docs/core_types.csv`.
+
+## Mart views
+
+The model (M2) and the AI agent (M3) read the `mart` views, not the core tables. The views apply two leakage rules recorded in `docs/data_profile.md`:
+
+1. History features use only promotions with `field_suffix` 3 or higher, because the 97NK mailing (suffix 2) was used to construct the targets.
+2. History features use only gifts dated before the donor's 97NK mailing month, which is the point of prediction.
+
+| View | One row per | Contents |
+|---|---|---|
+| `mart.donor_profile` | donor | The 40 columns of `core.donor`, and 12 summary fields that refer only to the period before the 97NK mailing month |
+| `mart.gift_history` | gift dated before the donor's 97NK mailing month | Donor, promotion code, year, and type, gift date and amount, and the donor's `prediction_date` |
+| `mart.donor_rfa_asof` | donor | Recency, frequency, and amount features as of the 97NK mailing, built with common table expressions and window functions, and `sample` |
+| `mart.training_labels` | donor | `controln`, `sample`, `target_b`, and `target_d` |
+
+- `mart.training_labels` is the only view that exposes the targets. It holds both samples, so model training must use `sample = 'learning'` and evaluation must use `sample = 'validation'`.
+- `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, and `AVGGIFT` are excluded from the views because it is not known whether they include the 97NK gift. `mart.donor_rfa_asof` recomputes equivalent features from `mart.gift_history`.
+- `NUMPROM` and `CARDPROM` are lifetime counts whose date is not defined. `mart.donor_rfa_asof` recomputes `promotions_received` from promotions with suffix 3 or higher.
+- The frequency and amount windows cover the 12, 24, and 36 months before the 97NK mailing month.
+- Donors with no gift before the mailing have a row in `mart.donor_rfa_asof`, with counts of 0 and an empty `months_since_last_gift`.
+- `response_rate` divides gifts by promotions received. 565 gifts in the source files have no recorded mailing date for their promotion, so the ratio counts gifts per recorded promotion, not responses to individual mailings.
+
+The views and their checks are in `sql/mart/` and are created by `scripts/create_mart.sh`.
 
 ## Naming convention
 
@@ -136,11 +161,11 @@ Blank `AGE` values are stored as `NULL`. `docs/data_profile.md` (section 4) reco
 
 ### `DOB` equal to `0`
 
-`DOB` values of `0` are stored as `NULL`. A value of `0` is not a valid YYMM date. This decision is recorded in `docs/data_profile.md`.
+`DOB` values of `0` are stored as `NULL`. A value of `0` is not a valid YYMM date. This decision is D2 in `docs/decisions.md`. D4 also stores the 2 validation values with month `00` as `NULL`.
 
 ### First-gift date
 
-`ODATEDW` and `FISTDATE` are both documented as the date of the first gift, but their year ranges differ (`docs/data_profile.md`, section 3). Both are kept, as `origin_date` and `first_gift_date`, and the choice between them for modelling is made in M2.
+`ODATEDW` and `FISTDATE` are both documented as the date of the first gift, but their year ranges differ (`docs/data_profile.md`, section 3), and they fall in the same month for only about 17% of donors (unresolved item 8). Both are kept, as `origin_date` and `first_gift_date`, and the choice between them for modelling is made in M2.
 
 ### Derived fields not loaded to `core`
 

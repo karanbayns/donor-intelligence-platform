@@ -103,7 +103,7 @@ The 97NK mailing date (`ADATE_2`) is the point of prediction. A feature that inc
 - `RFA_2` is documented as the donor's status as of the 97NK promotion date, so by definition it is not after the point of prediction. Status: Documented.
 - The dictionary defines the 12-month promotion counts (`CARDPM12`, `NUMPRM12`) as covering 9603 to 9702, which ends before the 97NK mailing. Status: Documented.
 - The giving summaries (`RAMNTALL`, `NGIFTALL`, `CARDGIFT`, `MINRAMNT`, `MAXRAMNT`, `LASTGIFT`, `AVGGIFT`) are described as "to date" or "most recent", and the dictionary does not define the date. Status: Unresolved.
-- `LASTDATE`, `MAXRDATE`, and `MINRDATE` are never in the same month as, or after, the row's `ADATE_2`, in either file. `LASTGIFT`, `MAXRAMNT`, and `MINRAMNT` are the amounts associated with these dates, so they refer to gifts before the 97NK mailing month. Status: Observed for these three amounts only.
+- `LASTDATE`, `MAXRDATE`, and `MINRDATE` are never in the same month as, or after, the row's `ADATE_2`, in either file. `LASTGIFT`, `MAXRAMNT`, and `MINRAMNT` are the amounts associated with these dates, so they refer to gifts before the 97NK mailing month. `ODATEDW`, `FISTDATE`, `NEXTDATE`, and `MAXADATE` are also never in the same month as, or after, `ADATE_2`. Status: Observed.
 - No check so far shows whether `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, or `AVGGIFT` exclude the 97NK gift. Status: Unresolved.
 - 28 learning rows (26 with `TARGET_B` = 0 and 2 with `TARGET_B` = 1) have at least one `RDATE_n` after that row's `ADATE_2`. This is 0.03% of rows. For the 26 rows that did not respond, these dates cannot be the 97NK gift. For the 2 rows that did respond, the check does not show whether they are. In all 28 rows, the dates are after the point of prediction. Status: Observed.
 
@@ -124,7 +124,7 @@ These follow from the findings. Four have been decided, and the others are made 
 1. The meaning of `0` in `DOB` and `FISTDATE`.
 2. The meaning of blank in `NEXTDATE`, the Y/N interest fields, and the child presence fields.
 3. Whether the dictionary's `_` in flag fields stands for a blank, and what `0` in `NOEXCH` means.
-4. Whether the giving summaries other than `LASTGIFT` and `MAXRAMNT` include the 97NK gift.
+4. Whether `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, and `AVGGIFT` include the 97NK gift.
 5. What the 2 validation `DOB` values with month `00` mean.
 6. How many `DOB` values have years in the 1990s.
 7. Why some `RDATE_n` years are earlier than their promotion's mailing year, and how many rows are affected.
@@ -132,3 +132,4 @@ These follow from the findings. Four have been decided, and the others are made 
 9. The meaning of a space-only value in each of the 65 columns that contain one, except `MAILCODE`.
 10. Why 361 promotion slots, across the learning and validation files, have a mail date (`ADATE_n`) but no RFA code (`RFA_n`).
 11. Why `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
+12. Why 565 gifts, across the learning and validation files, have a gift date (`RDATE_n`) but no mail date (`ADATE_n`) for the same promotion.
