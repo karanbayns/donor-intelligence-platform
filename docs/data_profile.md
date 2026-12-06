@@ -34,6 +34,7 @@ Both scripts use only the Python standard library. `scripts/profile_data.py` cou
 - The learning header contains no duplicate field names. Status: Observed.
 - `CONTROLN` is field 470 of 481 in the learning file, not the first field. The first field is `ODATEDW`. Status: Observed.
 - The learning and validation files use LF line endings, and `valtargt.txt` uses CR LF line endings. Status: Observed.
+- The non-ASCII check in `scripts/generate_staging_sql.py` counts bytes 128 and above, so it does not detect control characters such as NUL (byte 0). Status: Observed.
 
 ## 2. Record key
 
@@ -81,6 +82,8 @@ The profiling script counted blanks and the literal value `0` only. Other codes 
 | `PVASTATE` | Values `E` and `P` | `P` in 1,453 / 1,473 rows, `E` in 5 / 3 rows, a single space in all other rows | Unresolved: meaning of the space |
 
 The blank counts above include two different raw representations: an empty field and a field containing only spaces. In each data file, 65 columns use space-only values (for example, `PVASTATE`, `MAILCODE`, `RECPGVG`, and `SOLP3`). No column has spaces around a non-blank value, and `valtargt.txt` has no space-only values. `BULK INSERT` loads an empty field as `NULL` but a space-only field as a space, so the staging tables keep both representations. The dictionary defines a space in `MAILCODE` as "Address is OK". Status: Observed.
+
+`GEOCODE2` contains a NUL character (byte 0) as its whole value in 132 learning rows and 128 validation rows. No other column in the three files contains a NUL character. Status: Observed.
 
 ## 5. Validation targets file
 
