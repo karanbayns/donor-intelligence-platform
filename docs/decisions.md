@@ -12,7 +12,7 @@
 
 - Decision: store DOB as `NULL` in the core schema when the source value is 0.
 - Evidence: the dictionary states YYMM format, and 0 is not a valid YYMM value because its month would be 00. Counts are in `docs/data_profile.md`, section 3.
-- Not decided here: the treatment of the 2 validation values whose month is 00.
+- The treatment of the 2 validation values whose month is 00 is decided in D4.
 - The staging schema keeps the source value unchanged.
 
 ## D3: Staging load method (M1-05)
