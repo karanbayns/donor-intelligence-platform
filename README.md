@@ -1,6 +1,6 @@
 # Donor Intelligence Platform
 
-An end-to-end applied AI project built on public fundraising data. It combines a SQL Server data mart, a donor propensity model, and an evaluated retrieval-augmented generation (RAG) agent.
+An end-to-end applied AI project built on public fundraising data. It combines an SQL Server data mart, a donor propensity model, and an evaluated retrieval-augmented generation (RAG) agent.
 
 ## Problem statement
 
