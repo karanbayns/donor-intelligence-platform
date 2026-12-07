@@ -37,6 +37,41 @@ Citation: Parsa, I. (1998). KDD Cup 1998 [Dataset]. UCI Machine Learning Reposit
 
 The raw data is not stored in this repository. A download script and a `DATA.md` file with the source, citation, and usage terms will be added in Milestone 1. The dataset terms require users to notify the providers when they produce results from the data.
 
+## Database
+
+The database is SQL Server 2022 Developer edition, running in Docker. One command downloads the data, builds every layer, and checks the result.
+
+### Prerequisites
+- Docker with Docker Compose v2 (the `docker compose` command). The project was tested with Docker Desktop on an Apple silicon Mac, with Rosetta emulation for x86_64/amd64 images turned on in Docker Desktop's settings, because the SQL Server image is built only for amd64.
+- uv, which runs the data download script.
+- Port 1433 free on the host, because the container publishes SQL Server on that port.
+- Network access on the first run, to download the SQL Server image and the KDD Cup 1998 data from the UCI KDD archive.
+
+### Setup
+1. Copy `.env.example` to `.env`.
+2. Set `MSSQL_SA_PASSWORD`, the SQL Server administrator password. It must have at least 8 characters and include three of these four kinds: uppercase letters, lowercase letters, digits, and symbols.
+3. Set `AGENT_DB_PASSWORD`, the password for the read-only agent login. It must have at least 16 characters.
+
+In both passwords, use only letters, digits, and `! @ # % ^ * _ + = . -`. The scripts pass the passwords through the shell and into SQL, where other characters can break a command. `scripts/create_agent_login.sh` enforces these rules for `AGENT_DB_PASSWORD`; `MSSQL_SA_PASSWORD` is not checked. `.env` is listed in `.gitignore`, so it is never committed.
+
+### Rebuild the database
+From the repository root, run:
+
+```bash
+./scripts/rebuild_database.sh
+```
+
+The script runs 10 steps in order. It checks the prerequisites, downloads the raw data if it is missing, starts the container and waits until it is healthy, loads the staging tables, creates and loads the core tables, creates the index, creates and checks the mart views, creates and tests the read-only agent login, and runs the SQL assertions. It stops at the first error and names the step that failed.
+
+On an Apple silicon Mac with the SQL Server image already downloaded, a full run from a clean clone took 85 seconds, including the data download. On a new machine, the first run also downloads the SQL Server image, which takes longer, depending on the connection.
+
+### Running it again
+The script is safe to run again on an existing database. Raw files that are already present are not downloaded again. The staging and core tables are rebuilt from the raw files, so any change made to those tables since the last run is replaced.
+
+### Notes
+- The container is named `donor-sqlserver`, so only one copy of the project can run at a time. To stop it and keep the data, run `docker compose down`. Adding `-v` also deletes the data volume.
+- SQL Server Developer edition is licensed for development and testing, not for production. Running the container accepts the SQL Server licence terms (`ACCEPT_EULA: "Y"` in `compose.yaml`).
+
 ## Milestones
 
 | Milestone | Focus |
