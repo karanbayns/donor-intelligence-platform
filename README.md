@@ -23,9 +23,9 @@ This project builds an end-to-end system on public data: a SQL Server data mart,
 
 The system is designed around five components.
 
-- **Data layer.** Public files are loaded into SQL Server and organized into staging, core, and mart schemas using T-SQL.
-- **Propensity model.** A model trained on features from the mart ranks donors by likelihood to respond and is served through a scoring API.
-- **AI agent.** An agent answers questions using three tools: read-only SQL access to the mart, the scoring service, and retrieval over project documents.
+- **Data layer.** Public files are loaded into SQL Server and organized into staging, core, and mart schemas using T-SQL. One command rebuilds every layer and checks the result.
+- **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. Later milestones add two more tools: the scoring service and retrieval over project documents.
+- **Propensity model.** A model trained on features from the mart ranks donors by likelihood to respond and is served through a scoring API. A graph neural network is trained as a challenger and compared with it on the same validation data.
 - **Evaluation.** A fixed set of test questions measures the agent, and the results are reported in this README.
 - **Interface.** A Streamlit application for fundraising staff.
 
@@ -35,7 +35,7 @@ The project uses the KDD Cup 1998 dataset from the UCI Machine Learning Reposito
 
 Citation: Parsa, I. (1998). KDD Cup 1998 [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5401H
 
-The raw data is not stored in this repository. A download script and a `DATA.md` file with the source, citation, and usage terms will be added in Milestone 1. The dataset terms require users to notify the providers when they produce results from the data.
+The raw data is not stored in this repository. `scripts/download_data.py` downloads it, and `DATA.md` records the source, citation, and usage terms. The dataset terms require users to notify the providers when they produce results from the data.
 
 ## Database
 
@@ -77,27 +77,27 @@ The script is safe to run again on an existing database. Raw files that are alre
 | Milestone | Focus |
 |---|---|
 | M1 | SQL Server data foundation |
-| M2 | Propensity model and scoring API |
-| M3 | RAG and agent layer |
-| M4 | Evaluation |
-| M5 | Interface and packaging |
-| M6 | Documentation and showcase |
+| M2 | AI agent: natural-language queries into the mart and adding new donors |
+| M3 | Propensity model, scoring API, and document retrieval for the agent |
+| M4 | Evaluation of the model and the agent |
+| M5 | Interface and packaging: the Streamlit application, continuous integration, and the final write-up |
 
 Detailed issues are tracked on the repository's Milestones page.
 
 ## Technology
 
-- SQL Server in a container, with T-SQL for the data layer
+- SQL Server 2022 in Docker, with T-SQL for the data layer
 - Python for data processing, modelling, and the agent
+- Anthropic Claude API as the language model provider
 - FastAPI for the scoring service
 - Streamlit for the interface
 - GitHub Actions for continuous integration
-- Vector search library: [to be decided]
-- Language model provider: [to be decided]
+- Vector search library: to be decided in Milestone 3
 
 ## Getting started
 
-Instructions will be added when Milestone 1 delivers the one-command database rebuild.
+1. Rebuild the database as described in [Database](#database).
+2. Instructions for the agent, the scoring API, and the interface will be added as each milestone is completed.
 
 ## Evaluation results
 
@@ -107,15 +107,16 @@ Results will be added in Milestone 4. The model will be evaluated with lift and 
 
 - The data comes from a mailing campaign in the late 1990s, so findings do not describe current donors.
 - No real donor data is used. The model is a demonstration and is not intended for decisions about real individuals.
+- A rebuild replaces all staging and core data, including any donors added through the agent.
 - A model card and a check of model performance across segments are planned and will be linked here.
 
 ## AI-assisted development
 
 [To be completed: state accurately which AI-assisted development tools, if any, were used and for what.]
 
-## License
+## Licence
 
-[To be completed once the LICENSE file is committed.]
+This project is released under the terms in the [LICENSE](LICENSE) file.
 
 ## Author
 
