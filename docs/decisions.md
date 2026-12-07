@@ -44,3 +44,13 @@
 - The password is read from .env and passed only to the commands that need it. It is never stored in compose.yaml.
 - Write access for adding donors is out of scope and will be designed in M3.
 - Checked by scripts/create_agent_login.sh: sql/security/02_check_permissions.sql compares the login's permissions with the expected set, and sql/security/03_test_agent_reader.sql connects as agent_reader and tries each action.
+
+## D6: Python driver for SQL Server (M2)
+
+- Decision: the agent connects with pymssql, an open-source Python driver for SQL Server built on FreeTDS.
+- Reason: mssql-python, Microsoft's driver, was tried first. On macOS, its bundled ODBC driver loads OpenSSL only from /opt/homebrew/opt/openssl/lib and accepts only OpenSSL 1.0, 1.1, or 3.0, while Homebrew's default OpenSSL is now version 4, so the connection failed. pymssql bundles its own FreeTDS and installs with uv alone.
+- Alternatives considered: pyodbc needs Microsoft's ODBC driver installed separately through Homebrew.
+- The connection requires encryption (encryption="require"), so it fails rather than falling back to an unencrypted connection. The container's self-signed certificate is not validated, as with sqlcmd -C in the shell scripts. This is acceptable only for the local development container.
+- Queries time out after 30 seconds, and the login after 5 seconds.
+- Python dependencies are managed with uv, in pyproject.toml and uv.lock.
+- Checked by agent/check_connection.py.
