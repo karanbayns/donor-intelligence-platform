@@ -255,3 +255,4 @@ vector_index/
 .vscode/
 .idea/
 .DS_Store
+!docs/mart_columns.csv

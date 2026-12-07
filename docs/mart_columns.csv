@@ -1,0 +1,88 @@
+view,column,description
+donor_profile,,One row per donor: attributes from the KDD Cup 1998 files and summary giving fields as supplied in those files. Join to the other mart views on controln.
+gift_history,,"One row per gift received before the donor's 97NK mailing month, from promotions with field suffix 3 or higher (96NK and earlier). Gifts on or after that month are excluded to prevent leakage."
+donor_rfa_asof,,"One row per donor: recency, frequency, and amount features computed from mart.gift_history as of the donor's 97NK mailing month (prediction_date)."
+training_labels,,"One row per donor: the response to the 97NK mailing, which the propensity model predicts. The only mart view that contains the targets."
+donor_profile,controln,Unique donor identifier (CONTROLN). Joins all mart views.
+donor_profile,sample,"Source file of the donor: 'learning' (cup98LRN.txt, used for training) or 'validation' (cup98VAL.txt, used for evaluation)."
+donor_profile,origin_date,"Date of the donor's first gift to the organization, from ODATEDW, stored as the first day of the month. Often differs from first_gift_date."
+donor_profile,osource,Origin source: code of the mailing list the donor was originally acquired from (first 3 characters of OSOURCE).
+donor_profile,tcode,"Donor title code (TCODE), for example 0 = no title, 1 = MR., 2 = MRS., 4 = DR.; the full list is in the data dictionary."
+donor_profile,state,State abbreviation of the donor's address.
+donor_profile,zip,"ZIP code of the donor's address, stored as text."
+donor_profile,mailcode,Mail code: a single space means the address is OK; B means a bad address.
+donor_profile,chapter_region_code,PVASTATE: P = the donor lives in a PVA state; E = an EPVA state (Northeastern US); NULL otherwise.
+donor_profile,birth_date,"Date of birth from DOB, stored as the first day of the month; NULL when missing or invalid."
+donor_profile,noexch,Do-not-exchange flag for list rental. The dictionary defines X = do not exchange; the data also holds the undocumented values 0 and 1.
+donor_profile,recinhse,X = the donor has given to the in-house program; NULL otherwise.
+donor_profile,recp3,X = the donor has given to the P3 program; NULL otherwise.
+donor_profile,recpgvg,X = a planned giving record; NULL otherwise.
+donor_profile,recsweep,X = a sweepstakes record; NULL otherwise.
+donor_profile,mdmaud,"Major Donor Matrix code for donors who gave $100 or more at any time: recency (C current, L lapsed, I inactive, D dormant), frequency (1 = one gift, 2 = two to four, 5 = five or more), amount (L under $100, C $100-499, M $500-999, T $1,000+), then a filler character. XXXX appears for the donors without the major donor flag."
+donor_profile,domain,"Neighbourhood code: first character is urbanicity (U urban, C city, S suburban, T town, R rural); second is socio-economic status (1 highest to 3 lowest; 1 to 4 for urban)."
+donor_profile,cluster,"Cluster group code (1 to 53) based on socio-economic status, urbanicity, ethnicity, and other demographics. Stored as text."
+donor_profile,age,Overlay age in years; NULL when missing.
+donor_profile,ageflag,How age was obtained: E = exact; I = inferred from date of birth.
+donor_profile,homeownr,Home owner flag: H = home owner; U = unknown.
+donor_profile,child03,"Presence of children aged 0 to 3: B = both sexes, F = female, M = male; NULL = none recorded."
+donor_profile,child07,"Presence of children aged 4 to 7: B = both sexes, F = female, M = male; NULL = none recorded."
+donor_profile,child12,"Presence of children aged 8 to 12: B = both sexes, F = female, M = male; NULL = none recorded."
+donor_profile,child18,"Presence of children aged 13 to 18: B = both sexes, F = female, M = male; NULL = none recorded."
+donor_profile,numchld,Number of children.
+donor_profile,income,"Household income category, coded 1 to 7. The dictionary does not define the ranges."
+donor_profile,gender,"Gender: M = male, F = female, U = unknown, J = joint account. The undocumented codes A and C appear in 2 rows each."
+donor_profile,wealth1,"Wealth rating, coded 0 to 9. The dictionary gives no further definition."
+donor_profile,hit,Number of known responses to mail order offers other than PVA's.
+donor_profile,datasrce,"Source of the overlay data: 1 = MetroMail, 2 = Polk, 3 = both."
+donor_profile,solp3,Solicitation limit for the P3 program: NULL = can be mailed; 00 = do not solicit; 01 to 12 = solicitations allowed per year.
+donor_profile,solih,Solicitation limit for the in-house program: NULL = can be mailed; 00 = do not solicit; 01 to 12 = solicitations allowed per year.
+donor_profile,major,X = major donor; NULL otherwise.
+donor_profile,wealth2,"Wealth rating within the donor's state, coded 0 to 9, with 9 the highest income group. Each rating has a different meaning in each state."
+donor_profile,geocode,Level of geography at which the record matched the census data; NULL = no match.
+donor_profile,pepstrfl,X = the donor has PEP Star RFA status; NULL otherwise.
+donor_profile,hphone_d,1 = a published home phone number exists; 0 = none.
+donor_profile,cluster2,Classic cluster code (1 to 62).
+donor_profile,geocode2,"County size code, A to D. The dictionary does not define the letters."
+donor_profile,first_gift_date,"Date of the first gift (FISTDATE), stored as the first day of the month."
+donor_profile,second_gift_date,"Date of the second gift (NEXTDATE), stored as the first day of the month; NULL for donors with one gift."
+donor_profile,timelag,Number of months between the first and second gifts (TIMELAG).
+donor_profile,last_gift_date,"Date of the most recent gift (LASTDATE), as supplied in the KDD files."
+donor_profile,last_gift_amount,"Dollar amount of the most recent gift (LASTGIFT), as supplied in the KDD files."
+donor_profile,max_gift_date,Date of the largest gift to date (MAXRDATE).
+donor_profile,max_gift_amount,Dollar amount of the largest gift to date (MAXRAMNT).
+donor_profile,min_gift_date,Date of the smallest gift to date (MINRDATE).
+donor_profile,min_gift_amount,"Dollar amount of the smallest gift to date (MINRAMNT). It is 0 for 1,202 donors although no recorded gift is 0; the meaning of 0 is unresolved."
+donor_profile,last_promotion_date,"Date of the most recent promotion received (MAXADATE), stored as the first day of the month."
+donor_profile,cardpm12,Number of card promotions received in the 12 months from March 1996 to February 1997 (CARDPM12).
+donor_profile,numprm12,Number of promotions received in the 12 months from March 1996 to February 1997 (NUMPRM12).
+gift_history,controln,Unique donor identifier.
+gift_history,promotion_code,"Code of the promotion the gift responded to, for example 96NK. Only promotions with field suffix 3 or higher are included."
+gift_history,promotion_year,"Year of the promotion, from the first two characters of the code (for example, 96 = 1996)."
+gift_history,promotion_type,"Last two characters of the promotion code (for example, NK)."
+gift_history,gift_date,"Month the gift was received, stored as the first day of the month."
+gift_history,gift_amount,Dollar amount of the gift; always greater than 0.
+gift_history,prediction_date,Month the donor was mailed the 97NK promotion. Every gift in this view is dated before it.
+donor_rfa_asof,controln,Unique donor identifier.
+donor_rfa_asof,sample,Source file of the donor: 'learning' or 'validation'.
+donor_rfa_asof,prediction_date,Month the donor was mailed the 97NK promotion: the point in time at which all features in this view are measured.
+donor_rfa_asof,rfa_2,"The donor's RFA (recency, frequency, amount) status as of the 97NK promotion date (RFA_2)."
+donor_rfa_asof,gifts_total,Number of gifts in mart.gift_history before prediction_date; 0 if none.
+donor_rfa_asof,amount_total,Total dollar amount of those gifts; 0 if none.
+donor_rfa_asof,avg_gift_amount,Average dollar amount of those gifts; NULL if none.
+donor_rfa_asof,min_gift_amount_asof,Smallest of those gifts in dollars; NULL if none.
+donor_rfa_asof,gifts_12m,Number of gifts in the 12 months before prediction_date; 0 if none.
+donor_rfa_asof,amount_12m,Dollar amount of gifts in the 12 months before prediction_date; 0 if none.
+donor_rfa_asof,gifts_24m,Number of gifts in the 24 months before prediction_date; 0 if none.
+donor_rfa_asof,amount_24m,Dollar amount of gifts in the 24 months before prediction_date; 0 if none.
+donor_rfa_asof,gifts_36m,Number of gifts in the 36 months before prediction_date; 0 if none.
+donor_rfa_asof,amount_36m,Dollar amount of gifts in the 36 months before prediction_date; 0 if none.
+donor_rfa_asof,last_gift_date_asof,Date of the most recent gift before prediction_date; NULL if none.
+donor_rfa_asof,last_gift_amount_asof,Dollar amount of the most recent gift before prediction_date; NULL if none. Gifts in the same month are ordered by promotion code.
+donor_rfa_asof,months_since_last_gift,Months from last_gift_date_asof to prediction_date; NULL if no gifts.
+donor_rfa_asof,avg_months_between_gifts,Average number of months between consecutive gifts; NULL with fewer than two gifts.
+donor_rfa_asof,promotions_received,Number of promotions with field suffix 3 or higher mailed to the donor before prediction_date; 0 if none.
+donor_rfa_asof,response_rate,gifts_total divided by promotions_received; NULL when no promotions were received.
+training_labels,controln,Unique donor identifier.
+training_labels,sample,Source file of the donor: 'learning' (train on these donors) or 'validation' (evaluate on these donors).
+training_labels,target_b,1 if the donor responded to the 97NK mailing with a gift; 0 otherwise (TARGET_B).
+training_labels,target_d,"Dollar amount given in response to the 97NK mailing; greater than 0 exactly when target_b is 1, and 0 otherwise (TARGET_D)."
