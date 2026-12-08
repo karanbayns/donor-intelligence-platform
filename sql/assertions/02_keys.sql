@@ -1,4 +1,4 @@
--- SQL assertions, part 2 of 3: keys and constraints in core (M1-10).
+-- SQL assertions, part 2 of 4: keys and constraints in core (M1-10).
 -- Each assertion counts the rows returned by a query that lists violations of one rule, so
 -- zero rows means the rule holds. To see the failing rows, run the inner query on its own.
 -- Every assertion in this file runs; the results are then printed, and the file stops with

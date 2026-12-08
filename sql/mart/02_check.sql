@@ -8,8 +8,11 @@ SET NOCOUNT ON;
 DECLARE @failures TABLE (check_name varchar(200), expected varchar(40), actual varchar(40));
 DECLARE @n bigint, @d decimal(38, 2);
 
-SELECT @n = COUNT(*) FROM mart.donor_profile;
-IF @n <> 191779 INSERT @failures VALUES ('donor_profile rows', '191779', @n);
+-- mart.donor_profile also lists donors entered through core.add_donor (sample = 'entered'),
+-- so its count covers file donors only. The other three views exclude entered donors through
+-- their joins; sql/assertions/04_entered_donors.sql (A14) guards that.
+SELECT @n = COUNT(*) FROM mart.donor_profile WHERE sample <> 'entered';
+IF @n <> 191779 INSERT @failures VALUES ('donor_profile rows from the files', '191779', @n);
 SELECT @n = COUNT(*) FROM mart.gift_history;
 IF @n <> 557939 INSERT @failures VALUES ('gift_history rows', '557939', @n);
 SELECT @n = COUNT(*) FROM mart.donor_rfa_asof;

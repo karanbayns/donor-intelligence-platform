@@ -1,18 +1,18 @@
 view,column,description
-donor_profile,,One row per donor: attributes from the KDD Cup 1998 files and summary giving fields as supplied in those files. Join to the other mart views on controln.
+donor_profile,,"One row per donor: the donors from the KDD Cup 1998 files, with attributes and summary giving fields as supplied in those files, and the donors entered through the agent (sample = 'entered'). Entered donors have values only in controln, sample, state, zip, gender, birth_date, age, ageflag, homeownr, and income; every other column is NULL for them. They have no gift history and appear in no other mart view. Join to the other mart views on controln."
 gift_history,,"One row per gift received before the donor's 97NK mailing month, from promotions with field suffix 3 or higher (96NK and earlier). Gifts on or after that month are excluded to prevent leakage."
 donor_rfa_asof,,"One row per donor: recency, frequency, and amount features computed from mart.gift_history as of the donor's 97NK mailing month (prediction_date)."
 training_labels,,"One row per donor: the response to the 97NK mailing, which the propensity model predicts. The only mart view that contains the targets."
-donor_profile,controln,Unique donor identifier (CONTROLN). Joins all mart views.
-donor_profile,sample,"Source file of the donor: 'learning' (cup98LRN.txt, used for training) or 'validation' (cup98VAL.txt, used for evaluation)."
+donor_profile,controln,Unique donor identifier (CONTROLN). Donors from the files have keys up to 191779; entered donors have keys of 200001 or higher. Joins all mart views.
+donor_profile,sample,"Source of the donor: 'learning' (cup98LRN.txt, used for training), 'validation' (cup98VAL.txt, used for evaluation), or 'entered' (added through the agent; never used for training or evaluation)."
 donor_profile,origin_date,"Date of the donor's first gift to the organization, from ODATEDW, stored as the first day of the month. Often differs from first_gift_date."
 donor_profile,osource,Origin source: code of the mailing list the donor was originally acquired from (first 3 characters of OSOURCE).
 donor_profile,tcode,"Donor title code (TCODE), for example 0 = no title, 1 = MR., 2 = MRS., 4 = DR.; the full list is in the data dictionary."
 donor_profile,state,State abbreviation of the donor's address.
-donor_profile,zip,"ZIP code of the donor's address, stored as text."
+donor_profile,zip,"ZIP code of the donor's address, stored as text. For entered donors, either a 5-digit ZIP code that was checked against the donor's state or NULL."
 donor_profile,mailcode,Mail code: a single space means the address is OK; B means a bad address.
 donor_profile,chapter_region_code,PVASTATE: P = the donor lives in a PVA state; E = an EPVA state (Northeastern US); NULL otherwise.
-donor_profile,birth_date,"Date of birth from DOB, stored as the first day of the month; NULL when missing or invalid."
+donor_profile,birth_date,"Date of birth, stored as the first day of the month: from DOB for donors from the files, and from the birth year and month entered for entered donors; NULL when missing or invalid."
 donor_profile,noexch,Do-not-exchange flag for list rental. The dictionary defines X = do not exchange; the data also holds the undocumented values 0 and 1.
 donor_profile,recinhse,X = the donor has given to the in-house program; NULL otherwise.
 donor_profile,recp3,X = the donor has given to the P3 program; NULL otherwise.
@@ -21,8 +21,8 @@ donor_profile,recsweep,X = a sweepstakes record; NULL otherwise.
 donor_profile,mdmaud,"Major Donor Matrix code for donors who gave $100 or more at any time: recency (C current, L lapsed, I inactive, D dormant), frequency (1 = one gift, 2 = two to four, 5 = five or more), amount (L under $100, C $100-499, M $500-999, T $1,000+), then a filler character. XXXX appears for the donors without the major donor flag."
 donor_profile,domain,"Neighbourhood code: first character is urbanicity (U urban, C city, S suburban, T town, R rural); second is socio-economic status (1 highest to 3 lowest; 1 to 4 for urban)."
 donor_profile,cluster,"Cluster group code (1 to 53) based on socio-economic status, urbanicity, ethnicity, and other demographics. Stored as text."
-donor_profile,age,Overlay age in years; NULL when missing.
-donor_profile,ageflag,How age was obtained: E = exact; I = inferred from date of birth.
+donor_profile,age,"Age in years: the overlay age for donors from the files; for entered donors, the age entered, or otherwise the age computed from birth_date when the donor was entered. NULL when missing."
+donor_profile,ageflag,"How age was obtained: E = exact; I = inferred from date of birth. For entered donors, E means the age was entered, I means it was computed from birth_date, and NULL means neither was given."
 donor_profile,homeownr,Home owner flag: H = home owner; U = unknown.
 donor_profile,child03,"Presence of children aged 0 to 3: B = both sexes, F = female, M = male; NULL = none recorded."
 donor_profile,child07,"Presence of children aged 4 to 7: B = both sexes, F = female, M = male; NULL = none recorded."

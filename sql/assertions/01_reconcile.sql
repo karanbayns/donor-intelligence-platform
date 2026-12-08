@@ -1,4 +1,4 @@
--- SQL assertions, part 1 of 3: staging and core reconcile (M1-10).
+-- SQL assertions, part 1 of 4: staging and core reconcile (M1-10).
 -- Each assertion counts the rows returned by a query that lists violations of one rule, so
 -- zero rows means the rule holds. To see the failing rows, run the inner query on its own.
 -- Every assertion in this file runs; the results are then printed, and the file stops with
@@ -32,7 +32,9 @@ SELECT @n = COUNT_BIG(*) FROM (
 INSERT @results VALUES ('A01', 'No staging or core table is empty', @n);
 
 -- A02. Donor-level row counts match staging: one core.donor row per staging row in each
--- sample, and one row per donor in each table that holds one row per donor.
+-- sample, and one row per donor in each table that holds one row per donor. core.add_donor
+-- also writes a core.donor_summary row for each entered donor, so that count covers file
+-- donors only.
 SELECT @n = COUNT_BIG(*) FROM (
     SELECT c.table_name, c.staging_rows, c.core_rows
     FROM (
@@ -54,7 +56,9 @@ SELECT @n = COUNT_BIG(*) FROM (
         UNION ALL
         SELECT 'core.donor_summary',
                (SELECT COUNT_BIG(*) FROM stg.learning) + (SELECT COUNT_BIG(*) FROM stg.validation),
-               (SELECT COUNT_BIG(*) FROM core.donor_summary)
+               (SELECT COUNT_BIG(*) FROM core.donor_summary AS s
+                JOIN core.donor AS d ON d.controln = s.controln
+                WHERE d.sample <> 'entered')
     ) AS c (table_name, staging_rows, core_rows)
     WHERE c.staging_rows <> c.core_rows
 ) AS failing;

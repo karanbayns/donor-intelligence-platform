@@ -1,4 +1,4 @@
--- SQL assertions, part 3 of 3: value rules for targets and amounts in core (M1-10).
+-- SQL assertions, part 3 of 4: value rules for targets and amounts in core (M1-10).
 -- Each assertion counts the rows returned by a query that lists violations of one rule, so
 -- zero rows means the rule holds. To see the failing rows, run the inner query on its own.
 -- Every assertion in this file runs; the results are then printed, and the file stops with
@@ -44,20 +44,23 @@ SELECT @n = COUNT_BIG(*) FROM (
 ) AS failing;
 INSERT @results VALUES ('A12', 'Every gift amount is greater than 0', @n);
 
--- A13. For every donor, the minimum gift amount (MINRAMNT) is less than or equal to the last
--- gift amount (LASTGIFT), which is less than or equal to the maximum (MAXRAMNT), and none
--- of the three is missing. A minimum of 0 is allowed here; it is recorded as an unresolved
--- item in docs/data_profile.md.
+-- A13. For every donor from the files, the minimum gift amount (MINRAMNT) is less than or
+-- equal to the last gift amount (LASTGIFT), which is less than or equal to the maximum
+-- (MAXRAMNT), and none of the three is missing. A minimum of 0 is allowed here; it is recorded
+-- as an unresolved item in docs/data_profile.md. Entered donors (sample = 'entered') have no
+-- gift history, so their three amounts are NULL by design and they are not tested.
 SELECT @n = COUNT_BIG(*) FROM (
     SELECT s.controln, s.min_gift_amount, s.last_gift_amount, s.max_gift_amount
     FROM core.donor_summary AS s
-    WHERE s.min_gift_amount IS NULL
-       OR s.last_gift_amount IS NULL
-       OR s.max_gift_amount IS NULL
-       OR s.min_gift_amount > s.last_gift_amount
-       OR s.last_gift_amount > s.max_gift_amount
+    JOIN core.donor AS d ON d.controln = s.controln
+    WHERE d.sample <> 'entered'
+      AND (s.min_gift_amount IS NULL
+           OR s.last_gift_amount IS NULL
+           OR s.max_gift_amount IS NULL
+           OR s.min_gift_amount > s.last_gift_amount
+           OR s.last_gift_amount > s.max_gift_amount)
 ) AS failing;
-INSERT @results VALUES ('A13', 'Minimum <= last <= maximum gift amount, none missing', @n);
+INSERT @results VALUES ('A13', 'Minimum <= last <= maximum gift amount, none missing (file donors)', @n);
 
 -- Report every result, then stop with an error if any assertion failed.
 DECLARE @report varchar(8000), @message nvarchar(200);
