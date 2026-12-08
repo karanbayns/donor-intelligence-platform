@@ -1,11 +1,17 @@
-"""The agent loop: answer questions about the donor data with Claude (M2).
+"""The agent loop: answer questions about the donor data with Claude, and propose new donors (M2).
 
 For each question, Claude receives the instructions below and the mart schema from the
 catalog (agent/schema.py). When Claude asks to run a query, the loop runs it through
 agent/query_tool.py, which validates it and runs it as agent_reader, and sends the result
 back. Rejections and database errors are sent back too, so Claude can correct its SQL.
-The loop stops when Claude answers, or after MAX_TOOL_CALLS queries. Every event is
+The loop stops when Claude answers, or after MAX_TOOL_CALLS tool calls. Every event is
 written to the audit log (agent/audit_log.py).
+
+When Claude calls propose_new_donor, the loop checks the donor through
+agent/donor_entry.py, which changes nothing. A valid proposal is kept as pending, and
+only the application can add it, by calling decide() after the user confirms (agent/ask.py).
+Claude has no tool that writes. The outcome of each decision is passed to Claude at the
+start of the next question, so that follow-up questions can refer to the new donor.
 
 The model is read from ANTHROPIC_MODEL in .env, and defaults to claude-sonnet-5-5. The
 Anthropic library reads the API key from ANTHROPIC_API_KEY.
@@ -19,6 +25,8 @@ import anthropic
 
 from agent.audit_log import AuditLog
 from agent.db import connect
+from agent.donor_entry import (PROPOSE_DONOR_TOOL, DonorNotAdded, DonorProposal, add_donor,
+                               preview_donor)
 from agent.query_tool import QUERY_TOOL, QueryFailed, QueryRejected, QueryResult, run_query
 from agent.schema import format_for_prompt, load_mart_schema
 
@@ -27,11 +35,13 @@ MAX_TOKENS = 2048
 MAX_TOOL_CALLS = 8
 
 INSTRUCTIONS = """You are a data assistant for a fundraising team. You answer questions about \
-donor data by querying a SQL Server database with the run_sql_query tool.
+donor data by querying a SQL Server database with the run_sql_query tool, and you can \
+propose new donors with the propose_new_donor tool.
 
 The data comes from the KDD Cup 1998 dataset: donor records of a national veterans \
 organization and the response to one mailing in 1997, called 97NK. It does not describe \
-current donors.
+current donors. Donors added through this application have sample = 'entered' and are \
+fictional.
 
 Rules:
 - Base every number in your answer on the result of a query you ran. Never estimate or \
@@ -42,8 +52,17 @@ schema, for example mart.donor_profile.
 - If a result is marked as truncated, do not draw conclusions from the partial rows: \
 aggregate or filter the query instead.
 - If a query is rejected or fails, read the message, correct the SQL, and try again.
-- You can only read data. If you are asked to change, add, or delete data, explain that \
-you cannot.
+- Use propose_new_donor only when the user asks to add a donor. State and gender are \
+required; ZIP code, birth year and month, age, home ownership, and income are optional. \
+Use only values the user gave, converted to the codes the tool describes, such as OR for \
+Oregon; never invent or guess a value. If state or gender is missing, ask for it instead \
+of proposing.
+- Propose one donor per request. The tool never adds the donor: the application shows the \
+proposal to the user, who confirms or cancels it. Never say that a donor was added unless \
+an application note tells you so.
+- If the check reports problems, explain them and ask for corrected values. If it reports \
+possible duplicates, say so and give their keys.
+- You cannot change or delete data. If you are asked to, explain that you cannot.
 - Keep answers short: give the main figure first, then any assumption you made, such as \
 which sample (learning or validation) you counted.
 """
@@ -62,6 +81,8 @@ class Answer:
     question: str
     text: str
     queries: list[QueryRecord] = field(default_factory=list)
+    proposals: list[DonorProposal] = field(default_factory=list)  # every check, valid or not
+    pending: DonorProposal | None = None  # the valid proposal awaiting the user's decision
 
 
 class Assistant:
@@ -81,16 +102,31 @@ class Assistant:
             "text": INSTRUCTIONS + "\n" + schema_text,
             "cache_control": {"type": "ephemeral"},
         }]
+        self.tools = [QUERY_TOOL, PROPOSE_DONOR_TOOL]
         self.messages: list[dict] = []  # the conversation, kept for follow-up questions
         self.question_number = 0
+        self.pending: DonorProposal | None = None  # set only by ask(), cleared by decide()
+        self.notes: list[str] = []  # application notes for Claude, sent with the next question
 
     def ask(self, question: str) -> Answer:
         """Answer one question, running the queries Claude requests."""
+        if self.pending is not None:
+            # The application asked a new question without a decision on the proposal.
+            self.log.write("donor_decision", self.question_number, decision="discarded",
+                           confirm_duplicates=False)
+            self.pending = None
+            self.notes.append("[Application note: the proposed donor was discarded without "
+                              "a decision; nothing was added.]")
         self.question_number += 1
         number = self.question_number
         start = len(self.messages)
         self.log.write("question", number, text=question)
-        self.messages.append({"role": "user", "content": question})
+        if self.notes:
+            content = [{"type": "text", "text": note} for note in self.notes]
+            content.append({"type": "text", "text": question})
+        else:
+            content = question
+        self.messages.append({"role": "user", "content": content})
         answer = Answer(question=question, text="")
         tool_calls = 0
         try:
@@ -99,7 +135,7 @@ class Assistant:
                     model=self.model,
                     max_tokens=MAX_TOKENS,
                     system=self.system,
-                    tools=[QUERY_TOOL],
+                    tools=self.tools,
                     messages=self.messages,
                 )
                 usage = response.usage
@@ -118,7 +154,7 @@ class Assistant:
                 if tool_calls >= MAX_TOOL_CALLS + 2:
                     # Claude kept calling tools after being told the limit was reached.
                     del self.messages[start:]
-                    answer.text = (f"Stopped: more than {MAX_TOOL_CALLS} queries were needed. "
+                    answer.text = (f"Stopped: more than {MAX_TOOL_CALLS} tool calls were needed. "
                                    "Try asking a narrower question.")
                     self.log.write("answer", number, text=answer.text, stopped=True)
                     return answer
@@ -127,9 +163,12 @@ class Assistant:
                     if block.type != "tool_use":
                         continue
                     tool_calls += 1
-                    record = self._run_tool(block, tool_calls, number)
-                    answer.queries.append(record)
-                    tool_results.append(self._tool_result_message(block.id, record))
+                    if block.name == PROPOSE_DONOR_TOOL["name"]:
+                        tool_results.append(self._run_proposal(block, tool_calls, number, answer))
+                    else:
+                        record = self._run_tool(block, tool_calls, number)
+                        answer.queries.append(record)
+                        tool_results.append(self._tool_result_message(block.id, record))
                 self.messages.append({"role": "user", "content": tool_results})
         except Exception as error:
             # Keep the conversation valid for the next question, and record the failure.
@@ -140,8 +179,78 @@ class Assistant:
         answer.text = "".join(block.text for block in response.content if block.type == "text")
         if response.stop_reason == "max_tokens":
             answer.text += "\n[The answer was cut off at the output limit.]"
-        self.log.write("answer", number, text=answer.text, query_count=len(answer.queries))
+        self.notes = []  # delivered with this question
+        self.pending = answer.pending
+        self.log.write("answer", number, text=answer.text, query_count=len(answer.queries),
+                       proposal_pending=self.pending is not None)
         return answer
+
+    def decide(self, add: bool, confirm_duplicates: bool = False) -> int | None:
+        """Record the user's decision on the pending proposal, and add the donor if confirmed.
+
+        Only the application calls this, after asking the user. Returns the new key, or None
+        when the user cancels. Raises DonorNotAdded if the donor could not be added, for
+        example when a possible duplicate appeared after the check and was not confirmed.
+        """
+        proposal = self.pending
+        if proposal is None:
+            raise RuntimeError("There is no proposed donor to decide on.")
+        self.pending = None
+        number = self.question_number
+        self.log.write("donor_decision", number, decision="add" if add else "cancel",
+                       confirm_duplicates=confirm_duplicates)
+        if not add:
+            self.notes.append("[Application note: the user cancelled the proposed donor; "
+                              "nothing was added.]")
+            return None
+        try:
+            key = add_donor(proposal, confirm_duplicates)
+        except Exception as error:
+            self.log.write("donor_add_failed", number, error_type=type(error).__name__,
+                           error_number=getattr(error, "number", None), message=str(error))
+            self.notes.append("[Application note: the user confirmed the proposed donor, but it "
+                              f"was not added: {error}]")
+            raise
+        self.log.write("donor_added", number, controln=key, values=proposal.values)
+        self.notes.append("[Application note: the user confirmed the proposed donor, and it was "
+                          f"added with key {key}.]")
+        return key
+
+    def _run_proposal(self, block, call_number: int, number: int, answer: Answer) -> dict:
+        """Check a proposed donor; nothing is written. Returns the tool result message."""
+        arguments = block.input if isinstance(block.input, dict) else {}
+        self.log.write("tool_call", number, tool=block.name, call_number=call_number,
+                       arguments=arguments)
+        error = ""
+        if call_number > MAX_TOOL_CALLS:
+            error = (f"The limit of {MAX_TOOL_CALLS} tool calls per question is reached. "
+                     "Answer with the results you have.")
+        elif answer.pending is not None:
+            error = ("Only one donor can be proposed per request. The earlier proposal is "
+                     "awaiting the user's decision.")
+        if error:
+            self.log.write("tool_result", number, call_number=call_number, status="refused",
+                           error=error)
+            return {"type": "tool_result", "tool_use_id": block.id,
+                    "content": json.dumps({"status": "refused", "error": error}), "is_error": True}
+        try:
+            proposal = preview_donor(arguments)
+        except DonorNotAdded as failure:
+            self.log.write("tool_result", number, call_number=call_number, status="failed",
+                           error=str(failure))
+            return {"type": "tool_result", "tool_use_id": block.id,
+                    "content": json.dumps({"status": "failed", "error": str(failure)}),
+                    "is_error": True}
+        answer.proposals.append(proposal)
+        if proposal.is_valid:
+            answer.pending = proposal
+        self.log.write("donor_proposal", number, call_number=call_number, **proposal.to_log_dict())
+        return {
+            "type": "tool_result",
+            "tool_use_id": block.id,
+            "content": json.dumps(proposal.to_model_dict(), ensure_ascii=False, default=str),
+            "is_error": False,
+        }
 
     def _run_tool(self, block, call_number: int, number: int) -> QueryRecord:
         sql = block.input.get("sql", "") if isinstance(block.input, dict) else ""
@@ -150,7 +259,7 @@ class Assistant:
             record = QueryRecord(sql=sql, status="failed", error=f"Unknown tool {block.name}.")
         elif call_number > MAX_TOOL_CALLS:
             record = QueryRecord(sql=sql, status="limit", error=(
-                f"The limit of {MAX_TOOL_CALLS} queries per question is reached. "
+                f"The limit of {MAX_TOOL_CALLS} tool calls per question is reached. "
                 "Answer with the results you have."))
         else:
             try:

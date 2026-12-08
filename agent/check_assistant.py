@@ -29,8 +29,10 @@ def main() -> int:
     ok_queries = [query for query in answer.queries if query.status == "ok"]
     checks.append(("At least one query ran successfully", bool(ok_queries),
                    f"{len(answer.queries)} queries, {len(ok_queries)} succeeded"))
-    returned = any(EXPECTED_COUNT in query.result.rows[0]
-                   for query in ok_queries if query.result.rows)
+    # Any row of any successful query may hold the count: Claude may also return a
+    # breakdown, for example one row per sample followed by a total row.
+    returned = any(EXPECTED_COUNT in row
+                   for query in ok_queries for row in query.result.rows)
     checks.append(("The database returned the known count", returned, f"expected {EXPECTED_COUNT}"))
     stated = "191,779" in answer.text or "191779" in answer.text
     checks.append(("The answer states the count", stated, ""))
@@ -41,7 +43,8 @@ def main() -> int:
     found = {event["event"] for event in session}
     checks.append(("The log holds every event of the question", REQUIRED_EVENTS <= found,
                    "missing: " + ", ".join(sorted(REQUIRED_EVENTS - found)) if REQUIRED_EVENTS - found else ""))
-    logged_sql = [event["sql"] for event in session if event["event"] == "tool_call"]
+    logged_sql = [event["sql"] for event in session
+                  if event["event"] == "tool_call" and event["tool"] == "run_sql_query"]
     checks.append(("The log holds the SQL of every query",
                    logged_sql == [query.sql for query in answer.queries], f"{len(logged_sql)} statements"))
     checks.append(("The log holds no result rows",

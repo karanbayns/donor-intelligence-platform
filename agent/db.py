@@ -1,9 +1,12 @@
-"""Database connection for the AI agent (M2).
+"""Database connections for the AI agent (M2).
 
-The agent connects to SQL Server as agent_reader, the read-only login created in M1-11
-(docs/decisions.md, D5), which can read only the mart views. The driver is pymssql
-(docs/decisions.md, D6). The password is read from the environment variable
-AGENT_DB_PASSWORD, so run commands with uv's --env-file option, from the repository root:
+The agent reads data as agent_reader, the read-only login created in M1-11
+(docs/decisions.md, D5), which can read only the mart views. It adds donors as
+agent_writer, which can only execute core.check_new_donor and core.add_donor
+(sql/donor_entry/04_create_agent_writer.sql). The driver is pymssql (docs/decisions.md,
+D6). The passwords are read from the environment variables AGENT_DB_PASSWORD and
+AGENT_WRITER_PASSWORD, so run commands with uv's --env-file option, from the repository
+root:
 
     uv run --env-file .env python -m agent.check_connection
 """
@@ -18,6 +21,7 @@ SERVER = "127.0.0.1"
 PORT = 1433
 DATABASE = "donor_intelligence"
 LOGIN = "agent_reader"
+WRITER_LOGIN = "agent_writer"
 
 # Seconds to wait for the login to succeed before giving up.
 LOGIN_TIMEOUT_SECONDS = 5
@@ -31,10 +35,26 @@ def connect(query_timeout_seconds: int = QUERY_TIMEOUT_SECONDS) -> pymssql.Conne
     query_timeout_seconds is the limit for each query; the default suits the agent, and
     agent/check_query_tool.py passes a shorter one to test the timeout quickly.
     """
-    password = os.environ.get("AGENT_DB_PASSWORD")
+    return _connect(LOGIN, "AGENT_DB_PASSWORD", query_timeout_seconds, autocommit=False)
+
+
+def connect_writer() -> pymssql.Connection:
+    """Open a connection to donor_intelligence as agent_writer.
+
+    The connection uses autocommit. Without it, pymssql starts a transaction as soon as
+    the connection opens, and core.add_donor would then leave the commit to the caller.
+    With autocommit, core.add_donor starts, commits, or rolls back its own transaction,
+    so a donor is either added completely or not at all.
+    """
+    return _connect(WRITER_LOGIN, "AGENT_WRITER_PASSWORD", QUERY_TIMEOUT_SECONDS, autocommit=True)
+
+
+def _connect(login: str, password_variable: str, query_timeout_seconds: int,
+             autocommit: bool) -> pymssql.Connection:
+    password = os.environ.get(password_variable)
     if not password:
         raise RuntimeError(
-            "AGENT_DB_PASSWORD is not set. Run the command from the repository root "
+            f"{password_variable} is not set. Run the command from the repository root "
             "with: uv run --env-file .env ..."
         )
 
@@ -45,10 +65,11 @@ def connect(query_timeout_seconds: int = QUERY_TIMEOUT_SECONDS) -> pymssql.Conne
     return pymssql.connect(
         server=SERVER,
         port=PORT,
-        user=LOGIN,
+        user=login,
         password=password,
         database=DATABASE,
         timeout=query_timeout_seconds,
         login_timeout=LOGIN_TIMEOUT_SECONDS,
         encryption="require",
+        autocommit=autocommit,
     )

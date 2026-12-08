@@ -1,4 +1,4 @@
-"""Ask the agent questions about the donor data from the command line (M2).
+"""Ask the agent questions about the donor data, and add donors, from the command line (M2).
 
 Run from the repository root, with the database running:
 
@@ -8,11 +8,27 @@ With a question, answers it and exits. Without one, starts an interactive sessio
 which follow-up questions keep the earlier conversation; press Return on an empty line to
 end it. Each answer is followed by the SQL statements that produced it. Every question,
 query, and answer is recorded in logs/agent.jsonl.
+
+When the agent proposes a new donor, the proposal is shown and nothing is added until you
+type yes. A possible duplicate needs a second yes. Anything else, or the end of input,
+cancels the proposal. Each proposal, decision, and new key is recorded in the log.
 """
 
 import sys
 
 from agent.assistant import Answer, Assistant
+from agent.donor_entry import DonorNotAdded, DonorProposal
+
+LABELS = {
+    "state": "state",
+    "gender": "gender",
+    "zip": "ZIP code",
+    "birth_date": "birth date",
+    "age": "age",
+    "ageflag": "age flag",
+    "homeownr": "home owner",
+    "income": "income",
+}
 
 
 def print_answer(answer: Answer) -> None:
@@ -33,12 +49,72 @@ def print_answer(answer: Answer) -> None:
     print()
 
 
+def ask_yes_no(prompt: str) -> bool:
+    """Return True only if the user types yes; the end of input counts as no."""
+    while True:
+        try:
+            reply = input(prompt).strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return False
+        if reply in ("yes", "y"):
+            return True
+        if reply in ("no", "n"):
+            return False
+        print("Please type yes or no.")
+
+
+def describe(proposal: DonorProposal) -> str:
+    return ", ".join(f"{LABELS[name]} {'not given' if value is None else value}"
+                     for name, value in proposal.values.items())
+
+
+def confirm_pending(assistant: Assistant) -> None:
+    """Show the pending proposal, ask the user to confirm it, and add the donor if confirmed."""
+    proposal = assistant.pending
+    print("Proposed donor (nothing has been added yet):")
+    print(f"  {describe(proposal)}")
+    keys = ", ".join(str(key) for key in proposal.duplicate_keys)
+    if proposal.duplicate_count > len(proposal.duplicate_keys):
+        keys += f", and {proposal.duplicate_count - len(proposal.duplicate_keys)} more"
+    if proposal.duplicate_count:
+        print(f"  Possible duplicates: {proposal.duplicate_count} donor(s) with the same ZIP code, "
+              f"birth date, and gender: {keys}")
+    else:
+        print("  Possible duplicates: none")
+
+    if not ask_yes_no("Add this donor? (yes/no): "):
+        assistant.decide(add=False)
+        print("Cancelled. Nothing was added.")
+        print()
+        return
+    if proposal.duplicate_count and not ask_yes_no(
+            f"Add it even though it may duplicate donor(s) {keys}? (yes/no): "):
+        assistant.decide(add=False)
+        print("Cancelled. Nothing was added.")
+        print()
+        return
+    try:
+        key = assistant.decide(add=True, confirm_duplicates=proposal.duplicate_count > 0)
+    except DonorNotAdded as error:
+        print(f"Not added: {error}")
+    else:
+        print(f"Added donor {key}.")
+    print()
+
+
+def handle(assistant: Assistant, question: str) -> None:
+    print_answer(assistant.ask(question))
+    if assistant.pending is not None:
+        confirm_pending(assistant)
+
+
 def main() -> int:
     assistant = Assistant()
     print(f"Model: {assistant.model}. Logging to {assistant.log.path} "
           f"(session {assistant.log.session_id}).")
     if len(sys.argv) > 1:
-        print_answer(assistant.ask(" ".join(sys.argv[1:])))
+        handle(assistant, " ".join(sys.argv[1:]))
         return 0
     while True:
         try:
@@ -49,7 +125,7 @@ def main() -> int:
         if not question:
             return 0
         try:
-            print_answer(assistant.ask(question))
+            handle(assistant, question)
         except Exception as error:  # report and keep the session going
             print(f"Error: {type(error).__name__}: {error}", file=sys.stderr)
 
