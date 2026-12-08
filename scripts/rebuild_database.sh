@@ -8,7 +8,7 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
-TOTAL_STEPS=10
+TOTAL_STEPS=11
 step_number=0
 step_name="starting"
 step_start=$(date +%s)
@@ -43,10 +43,11 @@ command -v docker > /dev/null || stop "Docker is not installed."
 docker compose version > /dev/null 2>&1 || stop "Docker Compose v2 (docker compose) is not available."
 docker info > /dev/null 2>&1 || stop "Docker is not running. Start Docker Desktop and try again."
 command -v uv > /dev/null || stop "uv is not installed."
-[ -f .env ] || stop ".env not found. Copy .env.example to .env and set both passwords."
+[ -f .env ] || stop ".env not found. Copy .env.example to .env and set the passwords."
 set -a; source .env; set +a
 [ -n "${MSSQL_SA_PASSWORD:-}" ] || stop "MSSQL_SA_PASSWORD is not set in .env."
 [ -n "${AGENT_DB_PASSWORD:-}" ] || stop "AGENT_DB_PASSWORD is not set in .env."
+[ -n "${AGENT_WRITER_PASSWORD:-}" ] || stop "AGENT_WRITER_PASSWORD is not set in .env."
 end_step
 
 begin_step "download the raw data (files already present are skipped)"
@@ -89,6 +90,10 @@ end_step
 
 begin_step "create and test the agent login"
 bash scripts/create_agent_login.sh
+end_step
+
+begin_step "create and test the donor entry objects and the agent_writer login"
+bash scripts/create_donor_entry.sh
 end_step
 
 begin_step "run the assertions"

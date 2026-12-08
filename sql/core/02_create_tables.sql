@@ -63,7 +63,8 @@ CREATE TABLE [core].[donor] (
     [cluster2] tinyint NULL,
     [geocode2] varchar(1) NULL,
     CONSTRAINT [pk_donor] PRIMARY KEY ([controln]),
-    CONSTRAINT [ck_donor_sample] CHECK ([sample] IN ('learning', 'validation'))
+    CONSTRAINT [ck_donor_sample] CHECK ([sample] IN ('learning', 'validation', 'entered')),
+    CONSTRAINT [ck_donor_key_range] CHECK (([sample] = 'entered' AND [controln] >= 200001) OR ([sample] <> 'entered' AND [controln] <= 191779))
 );
 GO
 CREATE TABLE [core].[promotion] (

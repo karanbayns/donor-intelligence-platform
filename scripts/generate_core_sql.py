@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the core schema SQL with data types chosen from the data (M1-06).
+"""Generate the core schema SQL with data types chosen from the data (M1-06; M2).
 
 Usage: uv run scripts/generate_core_sql.py [--raw data/raw] [--mapping docs/field_mapping.csv]
 
@@ -18,6 +18,12 @@ must trim values the same way):
            is chosen from the smallest and largest values
   decimal  every value is a number and at least one has a decimal point;
            precision and scale come from the observed digits
+
+M2: core.donor also holds donors added through the agent (docs/decisions.md, D7). Their
+sample is 'entered', and their keys come from the sequence core.entered_donor_key, which
+starts at ENTERED_KEY_START. ck_donor_key_range keeps the two key ranges apart: keys up
+to the largest key in the raw files belong to file donors only, and keys from
+ENTERED_KEY_START belong to entered donors only.
 """
 import argparse
 import csv
@@ -38,6 +44,8 @@ TABLES = ["load_log", "donor", "promotion", "donor_neighbourhood", "donor_lifest
           "donor_summary", "donor_target", "donor_promotion", "gift"]
 PER_DONOR = ["donor_neighbourhood", "donor_lifestyle", "donor_summary", "donor_target"]
 LONG = ["donor_promotion", "gift"]
+# First key for donors added through the agent (M2, D7); must exceed every key in the files.
+ENTERED_KEY_START = 200001
 
 
 class Stats:
@@ -172,6 +180,14 @@ def main():
     if key_type not in ("tinyint", "smallint", "int", "bigint"):
         problems += 1
         print(f"PROBLEM: controln is not a whole number type ({key_type})")
+    # Largest donor key in the raw files, which bounds the file donors' key range (M2).
+    max_file_key = columns[("donor", "controln")]["stats"].hi
+    if max_file_key is None or max_file_key >= ENTERED_KEY_START:
+        problems += 1
+        print(f"PROBLEM: the largest file key ({max_file_key}) is not below {ENTERED_KEY_START}")
+    elif key_type in ("tinyint", "smallint"):
+        problems += 1
+        print(f"PROBLEM: controln was typed {key_type}, which cannot hold {ENTERED_KEY_START}")
 
     # Columns that the design adds (docs/erd.md), with their reasons.
     design = defaultdict(list)
@@ -245,7 +261,9 @@ def main():
     constraints = {
         "load_log": ["CONSTRAINT [pk_load_log] PRIMARY KEY ([load_id])"],
         "donor": ["CONSTRAINT [pk_donor] PRIMARY KEY ([controln])",
-                  "CONSTRAINT [ck_donor_sample] CHECK ([sample] IN ('learning', 'validation'))"],
+                  "CONSTRAINT [ck_donor_sample] CHECK ([sample] IN ('learning', 'validation', 'entered'))",
+                  f"CONSTRAINT [ck_donor_key_range] CHECK (([sample] = 'entered' AND [controln] >= {ENTERED_KEY_START}) "
+                  f"OR ([sample] <> 'entered' AND [controln] <= {max_file_key}))"],
         "promotion": ["CONSTRAINT [pk_promotion] PRIMARY KEY ([promotion_code])",
                       "CONSTRAINT [uq_promotion_field_suffix] UNIQUE ([field_suffix])"],
         "donor_promotion": ["CONSTRAINT [pk_donor_promotion] PRIMARY KEY ([controln], [promotion_code])",
