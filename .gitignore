@@ -226,6 +226,7 @@ __marimo__/
 data/raw/
 data/processed/
 *.csv
+!data/reference/zip_state.csv
 
 # every .csv file is gitignored except for the following files
 !docs/core_types.csv
