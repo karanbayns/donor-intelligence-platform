@@ -7,3 +7,8 @@ dependencies = [
     "pymssql>=2.4.7",
     "sqlglot>=30.38.0",
 ]
+
+[dependency-groups]
+dev = [
+    "zipcodes>=3.0.1",
+]

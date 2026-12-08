@@ -67,12 +67,20 @@ dependencies = [
     { name = "sqlglot" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "zipcodes" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=2.18.0" },
     { name = "pymssql", specifier = ">=2.4.7" },
     { name = "sqlglot", specifier = ">=30.38.0" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "zipcodes", specifier = ">=3.0.1" }]
 
 [[package]]
 name = "h11"
@@ -378,4 +386,17 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", hash = "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7", size = 81194, upload-time = "2026-11-04T14:13:23.774Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl", hash = "sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39", size = 14874, upload-time = "2026-11-04T14:13:22.616Z" },
+]
+
+[[package]]
+name = "zipcodes"
+version = "3.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2f/85/07fcdff10102d240b0df9ca2cae2768ee889eb87594a5c4cf8e8c4805f94/zipcodes-3.0.1.tar.gz", hash = "sha256:6e3798254039063df8d0ac13dc6514893d1ba991070577079db056e36b022ca1", size = 734837, upload-time = "2026-11-02T02:25:15.455Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9a/ce/0fa69c93548ea24c4d354c5837806a90058dc590b1dfd00617df69804c6b/zipcodes-3.0.1-cp39-abi3-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:ed5710da31e9712c623d1f07269e784f56f01b8116cf512f2b72df3c946751c5", size = 2025439, upload-time = "2026-11-02T02:25:06.993Z" },
+    { url = "https://files.pythonhosted.org/packages/31/bf/80b4343cacfe56cb4d273ff2cbb628731e675af246569b91fcd707d6e7d8/zipcodes-3.0.1-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:9ca0d3a17cec753ca648dc6c9563120425ceaafd1fdbe9f6bcc667da6e8bb025", size = 1025131, upload-time = "2026-11-02T02:25:08.751Z" },
+    { url = "https://files.pythonhosted.org/packages/29/43/057aa26ae6da1cfc8ae280a148d631b77eca25351620b955b70ec37d2ea1/zipcodes-3.0.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:9bc4a6a39f2f1ee7a106e9b35058afebd0048f83286f9c933c033888c3c00dc4", size = 1032678, upload-time = "2026-11-02T02:25:10.416Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/e4/c97ba5e7247c2816a1c932c9c474bb8b8b149bba2b853d5b4ed727cbd771/zipcodes-3.0.1-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:946dd0e3d131da4aa06ed75f07cd861f2a5a1f360cf14cfe703e912ce7c190cc", size = 1243261, upload-time = "2026-11-02T02:25:12.123Z" },
+    { url = "https://files.pythonhosted.org/packages/87/92/75892b57bcb6db037b509437814415da25c546399a820375c4f7c10934ae/zipcodes-3.0.1-cp39-abi3-win_amd64.whl", hash = "sha256:304b660ba91e3d455736166f5a36e92832d9273d0508e8a63f816dc619bd7725", size = 928822, upload-time = "2026-11-02T02:25:13.955Z" },
 ]
