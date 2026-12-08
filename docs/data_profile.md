@@ -107,6 +107,16 @@ The 97NK mailing date (`ADATE_2`) is the point of prediction. A feature that inc
 - No check so far shows whether `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, or `AVGGIFT` exclude the 97NK gift. Status: Unresolved.
 - 28 learning rows (26 with `TARGET_B` = 0 and 2 with `TARGET_B` = 1) have at least one `RDATE_n` after that row's `ADATE_2`. This is 0.03% of rows. For the 26 rows that did not respond, these dates cannot be the 97NK gift. For the 2 rows that did respond, the check does not show whether they are. In all 28 rows, the dates are after the point of prediction. Status: Observed.
 
+## 8. ZIP codes compared with a reference (M2)
+
+In M2, the `ZIP` values in the learning and validation files were compared with `data/reference/zip_state.csv`, generated from the zipcodes package 3.0.1 (42,788 ZIP codes, 41,748 of them active). The comparison used the first five characters of each value. It was a one-off check and is not kept as a script. The reference describes ZIP codes as recorded in the package, not as they were in 1997.
+
+- Every donor has a `ZIP` value. Each value is 5 digits, or 5 digits followed by a hyphen (5,282 learning and 5,254 validation values). Status: Observed.
+- 343 donors (120 distinct ZIP codes) have a ZIP code that is not in the reference. Status: Observed.
+- 249 donors (66 distinct ZIP codes) have a ZIP code that the reference marks as inactive. Status: Observed.
+- 25 donors (25 distinct ZIP codes) have a ZIP code that the reference places in a different state from the donor's `STATE`. Status: Observed.
+- These donors are kept as supplied. The reference rules apply only to donors entered through the agent (`docs/decisions.md`, D7). Status: Observed.
+
 ## Decisions carried forward
 
 These follow from the findings. Four have been decided, and the others are made in later issues.
@@ -134,3 +144,4 @@ These follow from the findings. Four have been decided, and the others are made 
 11. Why `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
 12. Why 565 gifts, across the learning and validation files, have a gift date (`RDATE_n`) but no mail date (`ADATE_n`) for the same promotion.
 13. `MINRAMNT` is 0 for 1,202 donors (584 learning, 618 validation), even though every recorded gift amount (`RAMNT_3` to `RAMNT_24`) is greater than 0. For 807 of these donors, `LASTGIFT` is also 0, and 255 of them have no recorded gift in `RDATE_3` to `RDATE_24`. It is not known what an amount of 0 represents in these fields. The rule that the minimum is less than or equal to the last gift amount, which is less than or equal to the maximum, still holds for these donors. `mart.donor_profile` exposes `min_gift_amount` and `last_gift_amount`, so M2 must decide how to treat a value of 0.
+14. Whether the ZIP codes of the 343 donors that are missing from the reference, the 249 that are inactive, and the 25 that belong to another state were valid in 1997, or are errors in the files.
