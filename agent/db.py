@@ -25,8 +25,12 @@ LOGIN_TIMEOUT_SECONDS = 5
 QUERY_TIMEOUT_SECONDS = 30
 
 
-def connect() -> pymssql.Connection:
-    """Open a connection to donor_intelligence as agent_reader."""
+def connect(query_timeout_seconds: int = QUERY_TIMEOUT_SECONDS) -> pymssql.Connection:
+    """Open a connection to donor_intelligence as agent_reader.
+
+    query_timeout_seconds is the limit for each query; the default suits the agent, and
+    agent/check_query_tool.py passes a shorter one to test the timeout quickly.
+    """
     password = os.environ.get("AGENT_DB_PASSWORD")
     if not password:
         raise RuntimeError(
@@ -44,7 +48,7 @@ def connect() -> pymssql.Connection:
         user=LOGIN,
         password=password,
         database=DATABASE,
-        timeout=QUERY_TIMEOUT_SECONDS,
+        timeout=query_timeout_seconds,
         login_timeout=LOGIN_TIMEOUT_SECONDS,
         encryption="require",
     )
