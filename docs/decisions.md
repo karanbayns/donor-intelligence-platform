@@ -68,3 +68,11 @@
 - Audit log: logs/agent.jsonl records each proposal with its values, the person's decision, and the new key or the error. The values are logged because a record of writes must show what was written.
 - Alternatives considered: a tool that lets Claude add the donor after asking for confirmation in the conversation, rejected because the confirmation would then depend on the model; EXECUTE permission for agent_reader, rejected because one login would combine generated queries with write access; an IDENTITY column on core.donor, rejected because the load inserts the keys from the files explicitly.
 - Checked by: scripts/create_donor_entry.sh (W01 to W04 and T01 to T15), sql/assertions/04_entered_donors.sql (A14 to A16), agent/check_donor_tool.py, and agent/check_donor_entry.py.
+
+## D8: Modelling libraries (M3-01)
+
+- Decision: scikit-learn provides both models: LogisticRegression as the baseline and HistGradientBoostingClassifier as the main model. pandas holds the data, matplotlib draws the charts, and joblib saves the trained model.
+- Reason: with one library, both models share the same pipeline, cross-validation folds, and metrics, so the comparison is like for like. HistGradientBoostingClassifier handles missing values and categorical columns natively. scikit-learn bundles its own OpenMP library, so no system library has to be installed.
+- Alternatives considered: LightGBM and XGBoost need Homebrew's OpenMP library on macOS, and a second copy of OpenMP loaded beside scikit-learn's can conflict with it. CatBoost is a larger package and less common in projects of this kind. LightGBM remains an option if the gradient boosting model underperforms. polars is faster than pandas, but scikit-learn works with pandas directly.
+- Loading a joblib file can run arbitrary code, so the scoring API loads only model files written by this project's training script. skops, a format that can be inspected before loading, was considered.
+- Each package has a wheel for Python 3.14 on Apple silicon, checked on PyPI on 2026-12-07. The installed versions are pinned in `uv.lock`.
