@@ -256,3 +256,4 @@ vector_index/
 .idea/
 .DS_Store
 !docs/mart_columns.csv
+logs/
