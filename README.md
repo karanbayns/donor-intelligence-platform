@@ -51,8 +51,9 @@ The database is SQL Server 2022 Developer edition, running in Docker. One comman
 1. Copy `.env.example` to `.env`.
 2. Set `MSSQL_SA_PASSWORD`, the SQL Server administrator password. It must have at least 8 characters and include three of these four kinds: uppercase letters, lowercase letters, digits, and symbols.
 3. Set `AGENT_DB_PASSWORD`, the password for the read-only agent login. It must have at least 16 characters.
+4. Set `AGENT_WRITER_PASSWORD`, the password for the login that adds donors. It must have at least 16 characters.
 
-In both passwords, use only letters, digits, and `! @ # % ^ * _ + = . -`. The scripts pass the passwords through the shell and into SQL, where other characters can break a command. `scripts/create_agent_login.sh` enforces these rules for `AGENT_DB_PASSWORD`; `MSSQL_SA_PASSWORD` is not checked. `.env` is listed in `.gitignore`, so it is never committed.
+In all three passwords, use only letters, digits, and `! @ # % ^ * _ + = . -`. The scripts pass the passwords through the shell and into SQL, where other characters can break a command. `scripts/create_agent_login.sh` and `scripts/create_donor_entry.sh` enforce these rules for `AGENT_DB_PASSWORD` and `AGENT_WRITER_PASSWORD`; `MSSQL_SA_PASSWORD` is not checked. `.env` is listed in `.gitignore`, so it is never committed.
 
 ### Rebuild the database
 From the repository root, run:
@@ -61,16 +62,53 @@ From the repository root, run:
 ./scripts/rebuild_database.sh
 ```
 
-The script runs 10 steps in order. It checks the prerequisites, downloads the raw data if it is missing, starts the container and waits until it is healthy, loads the staging tables, creates and loads the core tables, creates the index, creates and checks the mart views, creates and tests the read-only agent login, and runs the SQL assertions. It stops at the first error and names the step that failed.
+The script runs 11 steps in order. It checks the prerequisites, downloads the raw data if it is missing, starts the container and waits until it is healthy, loads the staging tables, creates and loads the core tables, creates the index, creates and checks the mart views, creates and tests the read-only agent login, creates and tests the donor entry procedures and their login, and runs the SQL assertions. It stops at the first error and names the step that failed.
 
 On an Apple silicon Mac with the SQL Server image already downloaded, a full run from a clean clone took 85 seconds, including the data download. On a new machine, the first run also downloads the SQL Server image, which takes longer, depending on the connection.
 
 ### Running it again
-The script is safe to run again on an existing database. Raw files that are already present are not downloaded again. The staging and core tables are rebuilt from the raw files, so any change made to those tables since the last run is replaced.
+The script is safe to run again on an existing database. Raw files that are already present are not downloaded again. The staging and core tables are rebuilt from the raw files, so any change made to those tables since the last run is replaced. Donors added through the agent are removed, but the sequence that numbers them is kept, so their keys are not reused.
 
 ### Notes
 - The container is named `donor-sqlserver`, so only one copy of the project can run at a time. To stop it and keep the data, run `docker compose down`. Adding `-v` also deletes the data volume.
 - SQL Server Developer edition is licensed for development and testing, not for production. Running the container accepts the SQL Server licence terms (`ACCEPT_EULA: "Y"` in `compose.yaml`).
+
+## Agent
+
+The agent is a command-line application that answers questions about the donor data and adds new donors. It uses the Anthropic Claude API; the model is set by `ANTHROPIC_MODEL` in `.env`, and defaults to `claude-sonnet-5-5`.
+
+### Setup
+1. Rebuild the database as described in [Database](#database).
+2. Set `ANTHROPIC_API_KEY` in `.env` to a key from the Claude Console. API use is billed separately from a Claude subscription.
+
+uv installs the Python dependencies on the first run. Run every command from the repository root.
+
+### Usage
+```bash
+uv run --env-file .env python -m agent.ask "How many donors responded to the 97NK mailing?"
+uv run --env-file .env python -m agent.ask
+```
+
+The first command answers one question. The second starts a session in which follow-up questions keep the earlier conversation; press Return on an empty line to end it. Each answer is followed by the SQL statements that produced it.
+
+### How it works
+- **Schema.** Claude receives every mart view and column with its description, read from the database (`docs/mart_columns.csv`).
+- **Queries.** The query tool accepts one SELECT statement that reads only mart views, checked with sqlglot before it is sent. It runs the statement as `agent_reader`, returns at most 100 rows, and cancels it after 30 seconds. Rejections and database errors are sent back to Claude, which can correct the query. Each question allows at most 8 tool calls.
+- **Adding donors.** Claude can propose a donor, which the database validates without changing data. The application shows the proposal, and the donor is added only if you type `yes`; a possible duplicate needs a second `yes`. Claude has no tool that writes: only the application adds the donor, through a stored procedure run as `agent_writer` (`docs/decisions.md`, D7).
+- **Log.** Every question, SQL statement, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows are never logged.
+
+### Checks
+
+| Command (`uv run --env-file .env python -m ...`) | Checks | API calls |
+|---|---|---|
+| `agent.check_connection` | The connection as `agent_reader` | None |
+| `agent.check_schema` | Every mart view and column has a description that `agent_reader` can read | None |
+| `agent.check_query_tool` | Validation, permissions, the row limit, and the timeout | None |
+| `agent.check_donor_tool` | The donor rules, duplicates, and the `agent_writer` procedures; adds 2 test donors | None |
+| `agent.check_assistant` | One question with a known answer, and its log | A few |
+| `agent.check_donor_entry` | Proposal, cancellation, confirmation, and the log; adds 1 test donor | About 6 to 8 |
+
+A rebuild removes the test donors.
 
 ## Milestones
 
@@ -97,7 +135,8 @@ Detailed issues are tracked on the repository's Milestones page.
 ## Getting started
 
 1. Rebuild the database as described in [Database](#database).
-2. Instructions for the agent, the scoring API, and the interface will be added as each milestone is completed.
+2. Set up and run the agent as described in [Agent](#agent).
+3. Instructions for the scoring API and the interface will be added as each milestone is completed.
 
 ## Evaluation results
 
@@ -108,6 +147,7 @@ Results will be added in Milestone 4. The model will be evaluated with lift and 
 - The data comes from a mailing campaign in the late 1990s, so findings do not describe current donors.
 - No real donor data is used. The model is a demonstration and is not intended for decisions about real individuals.
 - A rebuild replaces all staging and core data, including any donors added through the agent.
+- Donors added through the agent must be fictional. Names are not stored, but a birth date, ZIP code, and gender together can identify a real person.
 - A model card and a check of model performance across segments are planned and will be linked here.
 
 ## AI-assisted development
