@@ -224,8 +224,9 @@ def main():
     # donor_target
     tc = cols["donor_target"]
     key = conv("s.[CONTROLN]", "CONTROLN", types[("donor", "controln")])
-    sel = lambda stg: ("        SELECT " + ",\n               ".join([key] + [conv(f"s.[{f}]", f, ty) for _, f, ty in tc])
-                       + f"\n        FROM {stg} AS s")
+    def sel(stg):
+        return ("        SELECT " + ",\n               ".join([key] + [conv(f"s.[{f}]", f, ty) for _, f, ty in tc])
+                + f"\n        FROM {stg} AS s")
     p.append(procedure("donor_target", "stg.learning, stg.validation_targets",
         "        INSERT INTO core.donor_target (controln, " + ", ".join(c for c, _, _ in tc) + ")\n"
         + sel("stg.learning") + "\n        UNION ALL\n" + sel("stg.validation_targets") + ";\n"))
