@@ -1,32 +1,40 @@
-"""Cross-validate, select, and train the two propensity models (M3-01).
+"""Tune, cross-validate, and train the propensity models with Optuna (M3-01).
 
-Run from the repository root, with the database running:
+Run from the repository root, with the database running, either one model at a time:
 
-    uv run --env-file .env python -m model.train
+    uv run --env-file .env python -m model.train --model logistic
+
+or all four, each in its own process (docs/decisions.md, D10):
+
+    uv run --env-file .env python -m model.train --model all
 
 Uses the learning sample only; the validation sample is not read, and the script stops if
-a validation donor appears. Steps:
+a validation donor appears. For each model:
 
-1. Read the learning donors' features (model/features.py) and their responses
-   (target_b in mart.training_labels) as agent_reader. The responses are read here, never
-   in model/features.py, so the feature code cannot use a target.
-2. Assign each donor to one of 5 stratified folds with a fixed seed, and save the folds to
-   models/learning_folds.csv, keys only. If the file exists, it is reused, so every run and
-   the graph neural network (M3-03) use the same folds.
-3. Search 5 values of C for logistic regression and 20 random combinations for gradient
-   boosting, on those folds. ROC AUC selects the settings; average precision, top-decile
-   lift, and the Brier score are also reported.
-4. Refit each selected pipeline on all learning donors, and save it to
-   models/<name>.joblib with its metadata in models/<name>.json.
-5. Write the cross-validation report to docs/model_cv.md.
+1. Read the learning donors' features (model/features.py) and their responses (target_b
+   in mart.training_labels) as agent_reader. The responses are read here, never in
+   model/features.py, so the feature code cannot use a target.
+2. Use the 5 stratified folds in models/learning_folds.csv, creating the file with a fixed
+   seed if it does not exist, so that every model is evaluated on the same folds.
+3. Run an Optuna study (TPE sampler, fixed seed) that maximizes the mean ROC AUC over the
+   folds. A trial that is clearly worse than the median after its first folds is stopped
+   early. Studies are stored in models/optuna.db, so a stopped run resumes.
+4. With the best settings, compute out-of-fold scores and report ROC AUC, average
+   precision, top-decile lift, and the Brier score per fold. If the best settings use
+   balanced class weights, fit a sigmoid calibration on the out-of-fold scores.
+5. Refit on all learning donors, and save the model to models/propensity_<model>.joblib
+   with its metadata in models/propensity_<model>.json.
+6. Rewrite docs/model_cv.md from the metadata of every model trained so far.
 
 Prints progress and summary figures only, never donor records.
 """
 
+import argparse
 import hashlib
 import json
 import math
 import platform
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -34,30 +42,29 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import optuna
 import pandas as pd
-import sklearn
-from sklearn.metrics import make_scorer
-from sklearn.model_selection import (GridSearchCV, PredefinedSplit, RandomizedSearchCV,
-                                     StratifiedKFold)
+from sklearn.base import clone
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+from sklearn.model_selection import StratifiedKFold
 
 from agent.db import connect
 from model.features import FEATURE_NAMES, build_features, load_donors
-from model.pipelines import (BOOSTING_COMBINATIONS, BOOSTING_SPACE, LOGISTIC_GRID,
-                             MIN_CATEGORY_DONORS, RANDOM_SEED, boosting_pipeline,
-                             logistic_pipeline)
+from model.pipelines import (MIN_CATEGORY_DONORS, MODEL_KINDS, RANDOM_SEED, SEARCH_VERSION,
+                             TIME_LIMIT_MINUTES, TRIALS, PlattCalibrated, build_pipeline,
+                             suggest_settings)
 
 MODELS_DIR = Path("models")
 FOLDS_PATH = MODELS_DIR / "learning_folds.csv"
+STUDY_STORAGE = f"sqlite:///{MODELS_DIR / 'optuna.db'}"
 REPORT_PATH = Path("docs/model_cv.md")
 FOLD_COUNT = 5
 EXPECTED_LEARNING_DONORS = 95_412
 LOAD_TIMEOUT_SECONDS = 300
-METRICS = {
-    "roc_auc": "ROC AUC",
-    "average_precision": "Average precision",
-    "top_decile_lift": "Top-decile lift",
-    "brier": "Brier score",
-}
+LABELS = {"logistic": "Logistic regression (baseline)", "lightgbm": "LightGBM",
+          "xgboost": "XGBoost", "neural": "Deep neural network (PyTorch)"}
+METRICS = {"roc_auc": "ROC AUC", "average_precision": "Average precision",
+           "top_decile_lift": "Top-decile lift", "brier": "Brier score"}
 
 
 def top_decile_lift(y_true, y_score) -> float:
@@ -68,12 +75,11 @@ def top_decile_lift(y_true, y_score) -> float:
     return float(y_true[order].mean() / y_true.mean())
 
 
-SCORING = {
-    "roc_auc": "roc_auc",
-    "average_precision": "average_precision",
-    "top_decile_lift": make_scorer(top_decile_lift, response_method="predict_proba"),
-    "brier": "neg_brier_score",  # negated by scikit-learn so that higher is better
-}
+def fold_metrics(y_true, scores) -> dict:
+    return {"roc_auc": roc_auc_score(y_true, scores),
+            "average_precision": average_precision_score(y_true, scores),
+            "top_decile_lift": top_decile_lift(y_true, scores),
+            "brier": brier_score_loss(y_true, scores)}
 
 
 def load_learning() -> tuple[pd.DataFrame, pd.Series]:
@@ -97,14 +103,14 @@ def load_learning() -> tuple[pd.DataFrame, pd.Series]:
     return features, target.loc[features.index]
 
 
-def assign_folds(target: pd.Series) -> pd.Series:
+def assign_folds(target: pd.Series) -> np.ndarray:
     """Return each donor's fold, reusing models/learning_folds.csv if it exists."""
     if FOLDS_PATH.exists():
         folds = pd.read_csv(FOLDS_PATH, index_col="controln")["fold"]
         if not folds.index.sort_values().equals(target.index.sort_values()):
             sys.exit(f"Stopping: {FOLDS_PATH} does not cover exactly the learning donors.")
-        print(f"Reusing the folds in {FOLDS_PATH}.")
-        return folds.loc[target.index]
+        print(f"Using the folds in {FOLDS_PATH}.")
+        return folds.loc[target.index].to_numpy()
     splitter = StratifiedKFold(n_splits=FOLD_COUNT, shuffle=True, random_state=RANDOM_SEED)
     folds = pd.Series(0, index=target.index, name="fold")
     for fold, (_, held_out) in enumerate(splitter.split(np.zeros(len(target)), target)):
@@ -112,127 +118,243 @@ def assign_folds(target: pd.Series) -> pd.Series:
     MODELS_DIR.mkdir(exist_ok=True)
     folds.sort_index().to_csv(FOLDS_PATH, index_label="controln")
     print(f"Wrote {FOLDS_PATH}: {FOLD_COUNT} stratified folds.")
-    return folds
+    return folds.to_numpy()
 
 
-def summarize(search, top: int) -> tuple[dict, list[dict]]:
-    """Return the selected settings' mean and spread per metric, and the best `top` rows."""
-    results = pd.DataFrame(search.cv_results_)
-    best = results.loc[search.best_index_]
-    selected = {}
-    for key in METRICS:
-        sign = -1 if key == "brier" else 1
-        selected[key] = {"mean": float(sign * best[f"mean_test_{key}"]),
-                         "std": float(best[f"std_test_{key}"])}
-    rows = []
-    for _, row in results.sort_values("rank_test_roc_auc").head(top).iterrows():
-        rows.append({"settings": {name.removeprefix("model__"): value
-                                  for name, value in row["params"].items()},
-                     "roc_auc": float(row["mean_test_roc_auc"]),
-                     "roc_auc_std": float(row["std_test_roc_auc"]),
-                     "fit_seconds": float(row["mean_fit_time"])})
-    return selected, rows
+def out_of_fold(kind: str, settings: dict, features, target, folds, trial=None) -> np.ndarray:
+    """Score every donor with a model trained on the other folds.
+
+    With a trial, reports the running mean ROC AUC after each fold, and stops the trial if
+    Optuna's pruner judges it clearly worse than the others.
+    """
+    scores = np.full(len(target), np.nan)
+    aucs = []
+    for fold in range(FOLD_COUNT):
+        train, held_out = folds != fold, folds == fold
+        pipeline = clone(build_pipeline(kind, settings))
+        pipeline.fit(features[train], target[train])
+        scores[held_out] = pipeline.predict_proba(features[held_out])[:, 1]
+        aucs.append(roc_auc_score(target[held_out], scores[held_out]))
+        if trial is not None:
+            trial.report(float(np.mean(aucs)), step=fold)
+            if trial.should_prune():
+                raise optuna.TrialPruned()
+    return scores
 
 
-def save_model(name: str, label: str, pipeline, settings: dict, selected: dict,
-               target: pd.Series, version: str, seconds: float) -> None:
-    joblib.dump(pipeline, MODELS_DIR / f"{name}.joblib")
-    metadata = {
+def study_name(kind: str) -> str:
+    """Version 1 keeps the original name, so that existing studies are found again."""
+    version = SEARCH_VERSION[kind]
+    return f"propensity_{kind}" if version == 1 else f"propensity_{kind}_v{version}"
+
+
+def tune(kind: str, features, target, folds, trials: int, minutes: float) -> optuna.Study:
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(
+        study_name=study_name(kind), storage=STUDY_STORAGE, load_if_exists=True,
+        direction="maximize", sampler=optuna.samplers.TPESampler(seed=RANDOM_SEED),
+        pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=1))
+    finished = [t for t in study.trials if t.state in (optuna.trial.TrialState.COMPLETE,
+                                                       optuna.trial.TrialState.PRUNED)]
+    remaining = max(0, trials - len(finished))
+    print(f"{LABELS[kind]}: {len(finished)} trials already in the study; running up to "
+          f"{remaining} more, for at most {minutes:.0f} minutes.", flush=True)
+
+    def objective(trial):
+        settings = suggest_settings(kind, trial)
+        scores = out_of_fold(kind, settings, features, target, folds, trial)
+        return float(np.mean([roc_auc_score(target[folds == fold], scores[folds == fold])
+                              for fold in range(FOLD_COUNT)]))
+
+    def progress(study, trial):
+        outcome = (f"ROC AUC {trial.value:.4f}" if trial.state == optuna.trial.TrialState.COMPLETE
+                   else trial.state.name.lower())
+        best = f"best {study.best_value:.4f}" if any(
+            t.state == optuna.trial.TrialState.COMPLETE for t in study.trials) else "no best yet"
+        print(f"  trial {trial.number}: {outcome} ({best})", flush=True)
+
+    if remaining:
+        study.optimize(objective, n_trials=remaining, timeout=minutes * 60, callbacks=[progress])
+    return study
+
+
+def train_one(kind: str, trials: int, minutes: float) -> None:
+    started = time.perf_counter()
+    features, target_series = load_learning()
+    target = target_series.to_numpy()
+    print(f"Learning donors: {len(target):,}, responders: {int(target.sum()):,} "
+          f"({target.mean():.2%}). Features: {features.shape[1]}.", flush=True)
+    folds = assign_folds(target_series)
+
+    study = tune(kind, features, target, folds, trials, minutes)
+    complete = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+    if not complete:
+        sys.exit(f"Stopping: no trial of {kind} completed.")
+    best = study.best_trial
+    settings = dict(best.params)
+    if kind == "lightgbm":
+        settings["subsample_freq"] = 1
+
+    print("Scoring the learning donors out of fold with the best settings.", flush=True)
+    scores = out_of_fold(kind, settings, features, target, folds)
+    calibration = None
+    if settings["balanced"]:
+        slope, intercept = PlattCalibrated.fit_calibration(scores, target)
+        calibration = {"method": "sigmoid (Platt), fitted on out-of-fold scores",
+                       "slope": slope, "intercept": intercept}
+        calibrated = PlattCalibrated(slope=slope, intercept=intercept).calibrate(scores)
+    per_fold = []
+    for fold in range(FOLD_COUNT):
+        held_out = folds == fold
+        figures = fold_metrics(target[held_out], scores[held_out])
+        if calibration:
+            figures["brier_uncalibrated"] = figures["brier"]
+            figures["brier"] = brier_score_loss(target[held_out], calibrated[held_out])
+        per_fold.append(figures)
+    summary = {key: {"mean": float(np.mean([f[key] for f in per_fold])),
+                     "std": float(np.std([f[key] for f in per_fold]))} for key in per_fold[0]}
+
+    print("Refitting on all learning donors.", flush=True)
+    final = clone(build_pipeline(kind, settings)).fit(features, target)
+    fitted = final.named_steps["model"]
+    if calibration:
+        final = PlattCalibrated(model=final, slope=calibration["slope"], intercept=calibration["intercept"])
+    detail = {}
+    if hasattr(fitted, "trees_"):
+        detail["trees"] = fitted.trees_
+    if hasattr(fitted, "epochs_"):
+        detail["epochs"] = fitted.epochs_
+    save(kind, final, settings, detail, calibration, summary, study, target, time.perf_counter() - started)
+    print(f"{LABELS[kind]}: ROC AUC {summary['roc_auc']['mean']:.4f} (spread "
+          f"{summary['roc_auc']['std']:.4f}); settings {settings}", flush=True)
+    write_report()
+    print(f"Wrote {REPORT_PATH}. Time for {kind}: {time.perf_counter() - started:.0f} s.", flush=True)
+
+
+def save(kind, model, settings, detail, calibration, summary, study, target, seconds) -> None:
+    import importlib.metadata as metadata
+    name = f"propensity_{kind}"
+    joblib.dump(model, MODELS_DIR / f"{name}.joblib")
+    states = pd.Series([t.state.name for t in study.trials]).value_counts().to_dict()
+    libraries = {"python": platform.python_version()}
+    for package in ("scikit-learn", "pandas", "numpy", "joblib", "optuna", "lightgbm", "xgboost", "torch"):
+        try:
+            libraries[package] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            pass
+    record = {
         "name": name,
-        "description": label,
-        "version": version,
+        "model": kind,
+        "description": LABELS[kind],
+        "version": datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ"),
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "training_sample": "learning",
         "training_donors": int(len(target)),
         "training_responders": int(target.sum()),
         "settings": settings,
+        "fitted": detail,
+        "calibration": calibration,
         "features": list(FEATURE_NAMES),
         "min_category_donors": MIN_CATEGORY_DONORS,
         "random_seed": RANDOM_SEED,
         "folds_file": str(FOLDS_PATH),
         "folds_sha256": hashlib.sha256(FOLDS_PATH.read_bytes()).hexdigest(),
-        "cross_validation": selected,
-        "search_seconds": round(seconds, 1),
-        "versions": {"python": platform.python_version(), "scikit-learn": sklearn.__version__,
-                     "pandas": pd.__version__, "numpy": np.__version__,
-                     "joblib": joblib.__version__},
+        "cross_validation": summary,
+        "optuna": {"study": study.study_name, "search_version": SEARCH_VERSION[kind],
+                   "trials": {k.lower(): int(v) for k, v in states.items()},
+                   "best_trial": study.best_trial.number},
+        "seconds": round(seconds, 1),
+        "versions": libraries,
     }
-    (MODELS_DIR / f"{name}.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved {MODELS_DIR / name}.joblib and its metadata.")
+    (MODELS_DIR / f"{name}.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    print(f"Saved {MODELS_DIR / name}.joblib and its metadata.", flush=True)
 
 
-def main() -> int:
-    started = time.perf_counter()
-    features, target = load_learning()
-    print(f"Learning donors: {len(target):,}, responders: {int(target.sum()):,} "
-          f"({target.mean():.2%}). Features: {features.shape[1]}.")
-    folds = assign_folds(target)
-    split = PredefinedSplit(folds.to_numpy())
-    version = datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
+def select_model(records: list[dict]) -> dict:
+    """Apply the selection rule of docs/decisions.md, D13: the highest mean cross-validated ROC AUC.
 
-    print(f"Logistic regression: {len(LOGISTIC_GRID['model__C'])} values of C x {FOLD_COUNT} folds.")
-    clock = time.perf_counter()
-    logistic = GridSearchCV(logistic_pipeline(), LOGISTIC_GRID, scoring=SCORING,
-                            refit="roc_auc", cv=split, n_jobs=-1, verbose=1)
-    logistic.fit(features, target)
-    logistic_seconds = time.perf_counter() - clock
-
-    print(f"Gradient boosting: {BOOSTING_COMBINATIONS} combinations x {FOLD_COUNT} folds.")
-    clock = time.perf_counter()
-    boosting = RandomizedSearchCV(boosting_pipeline(), BOOSTING_SPACE, n_iter=BOOSTING_COMBINATIONS,
-                                  scoring=SCORING, refit="roc_auc", cv=split,
-                                  random_state=RANDOM_SEED, verbose=1)
-    boosting.fit(features, target)
-    boosting_seconds = time.perf_counter() - clock
-
-    reports = []
-    for name, label, search, top, seconds in (
-            ("propensity_logistic", "Logistic regression (baseline)", logistic, 5, logistic_seconds),
-            ("propensity_boosting", "Gradient boosting (main model)", boosting, 5, boosting_seconds)):
-        selected, rows = summarize(search, top)
-        settings = {key.removeprefix("model__"): value for key, value in search.best_params_.items()}
-        if name == "propensity_boosting":
-            settings["trees"] = int(search.best_estimator_.named_steps["model"].n_iter_)
-        save_model(name, label, search.best_estimator_, settings, selected, target, version, seconds)
-        reports.append((label, settings, selected, rows, len(search.cv_results_["params"]), seconds))
-        print(f"{label}: ROC AUC {selected['roc_auc']['mean']:.4f} "
-              f"(spread {selected['roc_auc']['std']:.4f}), settings {settings}")
-
-    write_report(reports, target, version)
-    print(f"Wrote {REPORT_PATH}. Total time {time.perf_counter() - started:.0f} s.")
-    return 0
+    The rule uses cross-validation only, so the model is chosen before the test set is
+    scored. The choice is written to models/selected_model.json for the scoring API.
+    """
+    best = max(records, key=lambda record: record["cross_validation"]["roc_auc"]["mean"])
+    selection = {"model": best["model"], "version": best["version"],
+                 "rule": "highest mean cross-validated ROC AUC (docs/decisions.md, D13)",
+                 "cross_validated_roc_auc": best["cross_validation"]["roc_auc"]["mean"],
+                 "models_compared": {record["model"]: record["version"] for record in records},
+                 "selected_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    (MODELS_DIR / "selected_model.json").write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
+    return selection
 
 
-def write_report(reports, target: pd.Series, version: str) -> None:
+def write_report() -> None:
+    records = [json.loads((MODELS_DIR / f"propensity_{kind}.json").read_text(encoding="utf-8"))
+               for kind in MODEL_KINDS if (MODELS_DIR / f"propensity_{kind}.json").exists()]
+    first = records[0]
+    selection = select_model(records) if len(records) == len(MODEL_KINDS) else None
     lines = [
         "# Cross-validation of the propensity models",
         "",
-        f"Generated by `model/train.py` (model version {version}); do not edit by hand. "
-        f"Learning sample only: {len(target):,} donors, of whom {int(target.sum()):,} "
-        f"({target.mean():.2%}) responded to the 97NK mailing. The validation sample was not "
-        f"used. {FOLD_COUNT} stratified folds (`{FOLDS_PATH}`); ROC AUC selects each model's "
-        "settings. Each figure is the mean across the folds, with the standard deviation in "
-        "brackets. Top-decile lift is the response rate among the 10% of donors with the "
-        "highest scores, divided by the overall rate. A lower Brier score is better.",
+        "Generated by `model/train.py`; do not edit by hand. Learning sample only: "
+        f"{first['training_donors']:,} donors, of whom {first['training_responders']:,} responded to "
+        f"the 97NK mailing. The validation sample was not used. {FOLD_COUNT} stratified folds "
+        f"(`{FOLDS_PATH}`). Optuna chose each model's settings by mean ROC AUC over the folds. "
+        "Each figure is the mean across the folds of out-of-fold scores, with the standard "
+        "deviation in brackets. Top-decile lift is the response rate among the 10% of donors with "
+        "the highest scores, divided by the overall rate. A lower Brier score is better; for a "
+        "calibrated model it is measured after calibration.",
         "",
-        "## Selected settings",
-        "",
-        "| Model | " + " | ".join(METRICS.values()) + " | Settings |",
-        "|---|" + "---|" * (len(METRICS) + 1),
+        "| Model | " + " | ".join(METRICS.values()) + " | Balanced weights | Trials (complete, pruned) | Version |",
+        "|---|" + "---|" * (len(METRICS) + 3),
     ]
-    for label, settings, selected, _, _, _ in reports:
-        figures = " | ".join(f"{selected[key]['mean']:.4f} ({selected[key]['std']:.4f})" for key in METRICS)
-        shown = ", ".join(f"{key} = {value}" for key, value in settings.items())
-        lines.append(f"| {label} | {figures} | {shown} |")
-    for label, _, _, rows, tried, seconds in reports:
-        lines += ["", f"## {label}: best settings tried", "",
-                  f"{tried} settings tried, in {seconds:.0f} seconds.", "",
-                  "| Rank | Settings | ROC AUC | Mean fit time (s) |", "|---|---|---|---|"]
-        for rank, row in enumerate(rows, start=1):
-            shown = ", ".join(f"{key} = {value}" for key, value in row["settings"].items())
-            lines.append(f"| {rank} | {shown} | {row['roc_auc']:.4f} ({row['roc_auc_std']:.4f}) | "
-                         f"{row['fit_seconds']:.1f} |")
+    for record in records:
+        cv = record["cross_validation"]
+        figures = " | ".join(f"{cv[key]['mean']:.4f} ({cv[key]['std']:.4f})" for key in METRICS)
+        trials = record["optuna"]["trials"]
+        balanced = "yes, calibrated" if record["calibration"] else "no"
+        lines.append(f"| {record['description']} | {figures} | {balanced} | "
+                     f"{trials.get('complete', 0)}, {trials.get('pruned', 0)} | {record['version']} |")
+    if selection:
+        chosen = next(record for record in records if record["model"] == selection["model"])
+        lines += ["", f"**Selected for the scoring API: {chosen['description']}** (version {selection['version']}), "
+                  f"by the rule fixed before the test set was scored: the {selection['rule']}. "
+                  "The choice is recorded in `models/selected_model.json`."]
+    else:
+        lines += ["", "No model is selected until all four have been trained."]
+    lines += ["", "## Selected settings", ""]
+    for record in records:
+        shown = ", ".join(f"{key} = {value:.4g}" if isinstance(value, float) else f"{key} = {value}"
+                          for key, value in record["settings"].items())
+        fitted = ", ".join(f"{key} = {value}" for key, value in record["fitted"].items())
+        lines.append(f"- **{record['description']}**: {shown}" + (f"; {fitted}" if fitted else "")
+                     + f". Search space version {record['optuna'].get('search_version', 1)}; "
+                     f"training time {record['seconds'] / 60:.1f} minutes.")
     REPORT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Tune and train the propensity models.")
+    parser.add_argument("--model", required=True, choices=[*MODEL_KINDS, "all"])
+    parser.add_argument("--trials", type=int, help="override the number of trials")
+    parser.add_argument("--minutes", type=float, default=TIME_LIMIT_MINUTES,
+                        help=f"time limit per model (default {TIME_LIMIT_MINUTES})")
+    arguments = parser.parse_args()
+    if arguments.model != "all":
+        train_one(arguments.model, arguments.trials or TRIALS[arguments.model], arguments.minutes)
+        return 0
+    # Each model in its own process, so PyTorch and LightGBM never share one (D10).
+    failed = []
+    for kind in MODEL_KINDS:
+        command = [sys.executable, "-m", "model.train", "--model", kind, "--minutes", str(arguments.minutes)]
+        if arguments.trials:
+            command += ["--trials", str(arguments.trials)]
+        print(f"=== {LABELS[kind]}", flush=True)
+        if subprocess.run(command).returncode != 0:
+            failed.append(kind)
+    if failed:
+        print(f"Failed: {', '.join(failed)}.", file=sys.stderr)
+        return 1
+    print(f"All four models trained. See {REPORT_PATH}.")
+    return 0
 
 
 if __name__ == "__main__":
