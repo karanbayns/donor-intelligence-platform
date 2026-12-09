@@ -1,0 +1,84 @@
+# Continuous integration for the Donor Intelligence Platform (M5).
+#
+# Runs on every push to main and on every pull request. Needs no secrets, no database,
+# and no Claude API key. The checks that need SQL Server or the Claude API stay as local
+# commands, listed in README.md.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Lock file and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+
+      # Fails if uv.lock no longer matches pyproject.toml.
+      - name: Check the lock file
+        run: uv lock --check
+
+      # Installs only the dev group (ruff and zipcodes), not the project's own dependencies.
+      - name: Install the development tools
+        run: uv sync --locked --only-dev
+
+      # The rules are set in pyproject.toml under [tool.ruff].
+      - name: Lint
+        run: uv run --no-sync ruff check .
+
+  retrieval:
+    name: Document retrieval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+
+      # The index also reads two KDD Cup 1998 documentation files, which are not in the
+      # repository. They are downloaded from the UCI KDD Archive and checked against the
+      # SHA-256 hashes of the copies used to build the project's index.
+      - name: Download the KDD Cup 1998 documentation files
+        run: |
+          mkdir -p data/raw/docs
+          base=https://kdd.ics.uci.edu/databases/kddcup98/epsilon_mirror
+          curl -fsSL "$base/cup98dic.txt" -o data/raw/docs/cup98dic.txt
+          curl -fsSL "$base/valtargt.readme" -o data/raw/docs/valtargt.readme
+          sha256sum -c <<'EOF'
+          44f9b7098bd5a8628cb70f83b1a408dc9c7c9881cc3461cfb5b01774aca3602a  data/raw/docs/cup98dic.txt
+          8053a2862ae009790a2811c539fa0d6363c761b8e0863700e5cc3d04b0e79f3d  data/raw/docs/valtargt.readme
+          EOF
+
+      # Installs only what retrieval/ imports, at the versions in uv.lock, so that the job
+      # does not download PyTorch and the other model libraries.
+      - name: Install the retrieval dependencies
+        run: |
+          uv export --locked --no-dev --no-emit-project --no-hashes --format requirements.txt > "$RUNNER_TEMP/constraints.txt"
+          uv venv
+          uv pip install --constraint "$RUNNER_TEMP/constraints.txt" fastembed rank-bm25 numpy
+
+      # The embedding model (about 67 MB) is downloaded once and reused by later runs.
+      - name: Cache the embedding model
+        uses: actions/cache@v5
+        with:
+          path: retrieval/cache
+          key: fastembed-BAAI-bge-small-en-v1.5
+
+      - name: Build the index
+        run: .venv/bin/python -m retrieval.index
+
+      # Fails if any of the test questions is no longer answered in the first 5 results.
+      - name: Check retrieval
+        run: .venv/bin/python -m retrieval.check_retrieval --fail-below 1.0

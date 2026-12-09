@@ -12,10 +12,13 @@ reciprocal rank (the average of 1 / rank, with 0 for a question not answered in 
 5). Writes the results to docs/retrieval_eval.md, which is excluded from the index.
 
 Stops if a document has changed since the index was built, because the results would then
-describe an old index. Exits with 0 whenever the run completes: the figures are a
-measurement, not a pass or fail.
+describe an old index. By default, exits with 0 whenever the run completes: the figures are
+a measurement, not a pass or fail. With --fail-below, the run also fails (exit code 1) if the
+hit rate at 5 is below the given value; continuous integration uses --fail-below 1.0, so
+that it fails if any question is no longer answered in the first 5 results.
 """
 
+import argparse
 import json
 import sys
 from datetime import datetime, timezone
@@ -36,6 +39,12 @@ def first_correct_rank(results, expected: list[str]) -> int | None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Measure document retrieval on the test questions.")
+    parser.add_argument("--fail-below", type=float, metavar="RATE",
+                        help=f"exit with 1 if the hit rate at {DEPTH} is below RATE (between 0 and 1)")
+    arguments = parser.parse_args()
+    if arguments.fail_below is not None and not 0 <= arguments.fail_below <= 1:
+        parser.error("--fail-below must be between 0 and 1")
     retriever = Retriever()
     stale = retriever.stale_sources()
     if stale:
@@ -60,6 +69,9 @@ def main() -> int:
           f"({count} questions, {retriever.manifest['chunks']} chunks).")
     write_report(rows, hit_1, hit_5, mrr, retriever.manifest)
     print(f"Wrote {REPORT_PATH}.")
+    if arguments.fail_below is not None and hit_5 < arguments.fail_below:
+        print(f"FAIL: the hit rate at {DEPTH} is {hit_5:.0%}, below the required {arguments.fail_below:.0%}.")
+        return 1
     return 0
 
 

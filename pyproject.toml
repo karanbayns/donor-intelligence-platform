@@ -4,7 +4,9 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "anthropic>=2.18.0",
+    "fastapi>=0.166.0",
     "fastembed>=0.9.1",
+    "httpx>=0.29.0",
     "joblib>=1.6.0",
     "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
@@ -14,11 +16,14 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "scikit-learn>=1.9.1",
     "sqlglot>=30.38.0",
+    "streamlit>=1.68.0",
     "torch>=2.15.0",
+    "uvicorn>=0.56.0",
     "xgboost>=3.4.1",
 ]
 
 [dependency-groups]
 dev = [
+    "ruff>=0.17.6",
     "zipcodes>=3.0.1",
 ]
