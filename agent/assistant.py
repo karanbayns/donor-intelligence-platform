@@ -10,6 +10,9 @@ written to the audit log (agent/audit_log.py).
 When Claude calls search_documents, the loop searches the project documents through
 agent/search_tool.py and sends back the passages with their citations.
 
+When Claude calls get_donor_scores or rank_donors, the loop asks the scoring API (api/main.py)
+over HTTP through agent/scoring_tool.py, so this process never loads a model library.
+
 When Claude calls propose_new_donor, the loop checks the donor through
 agent/donor_entry.py, which changes nothing. A valid proposal is kept as pending, and
 only the application can add it, by calling decide() after the user confirms (agent/ask.py).
@@ -32,6 +35,7 @@ from agent.donor_entry import (PROPOSE_DONOR_TOOL, DonorNotAdded, DonorProposal,
                                preview_donor)
 from agent.query_tool import QUERY_TOOL, QueryFailed, QueryRejected, QueryResult, run_query
 from agent.schema import format_for_prompt, load_mart_schema
+from agent.scoring_tool import RANK_TOOL, SCORES_TOOL, TOOL_NAMES, ScoringClient, ScoringUnavailable
 from agent.search_tool import SEARCH_TOOL, DocumentSearch, SearchFailed, SearchRecord
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -40,8 +44,9 @@ MAX_TOOL_CALLS = 8
 
 INSTRUCTIONS = """You are a data assistant for a fundraising team. You answer questions about \
 donor data by querying a SQL Server database with the run_sql_query tool, you answer questions \
-about the project's documentation and the data dictionary with the search_documents tool, and \
-you can propose new donors with the propose_new_donor tool.
+about the project's documentation and the data dictionary with the search_documents tool, you \
+give donors' propensity scores with the get_donor_scores and rank_donors tools, and you can \
+propose new donors with the propose_new_donor tool.
 
 The data comes from the KDD Cup 1998 dataset: donor records of a national veterans \
 organization and the response to one mailing in 1997, called 97NK. It does not describe \
@@ -62,6 +67,12 @@ schema, for example mart.donor_profile.
 - If a result is marked as truncated, do not draw conclusions from the partial rows: \
 aggregate or filter the query instead.
 - If a query is rejected or fails, read the message, correct the SQL, and try again.
+- Use get_donor_scores and rank_donors for a donor's likelihood of responding, or for the \
+donors most likely to respond. A score is the model's predicted probability of responding to \
+the 97NK mailing. Name the model and its version once in your answer. Say that scores of \
+learning-sample donors are in-sample, because the model was trained on them; prefer the \
+validation sample for rankings unless the user asks otherwise. If the scoring API is not \
+running, say so and give the command in the error.
 - Use propose_new_donor only when the user asks to add a donor. State and gender are \
 required; ZIP code, birth year and month, age, home ownership, and income are optional. \
 Use only values the user gave, converted to the codes the tool describes, such as OR for \
@@ -93,6 +104,7 @@ class Answer:
     queries: list[QueryRecord] = field(default_factory=list)
     proposals: list[DonorProposal] = field(default_factory=list)  # every check, valid or not
     searches: list[SearchRecord] = field(default_factory=list)
+    scorings: list[dict] = field(default_factory=list)  # each scoring call: tool, request, count, versions, error
     pending: DonorProposal | None = None  # the valid proposal awaiting the user's decision
 
 
@@ -113,8 +125,9 @@ class Assistant:
             "text": INSTRUCTIONS + "\n" + schema_text,
             "cache_control": {"type": "ephemeral"},
         }]
-        self.tools = [QUERY_TOOL, SEARCH_TOOL, PROPOSE_DONOR_TOOL]
+        self.tools = [QUERY_TOOL, SEARCH_TOOL, SCORES_TOOL, RANK_TOOL, PROPOSE_DONOR_TOOL]
         self.documents = DocumentSearch()
+        self.scoring = ScoringClient()
         self.messages: list[dict] = []  # the conversation, kept for follow-up questions
         self.question_number = 0
         self.pending: DonorProposal | None = None  # set only by ask(), cleared by decide()
@@ -179,6 +192,8 @@ class Assistant:
                         tool_results.append(self._run_proposal(block, tool_calls, number, answer))
                     elif block.name == SEARCH_TOOL["name"]:
                         tool_results.append(self._run_search(block, tool_calls, number, answer))
+                    elif block.name in TOOL_NAMES:
+                        tool_results.append(self._run_scoring(block, tool_calls, number, answer))
                     else:
                         record = self._run_tool(block, tool_calls, number)
                         answer.queries.append(record)
@@ -196,8 +211,32 @@ class Assistant:
         self.notes = []  # delivered with this question
         self.pending = answer.pending
         self.log.write("answer", number, text=answer.text, query_count=len(answer.queries),
-                       search_count=len(answer.searches), proposal_pending=self.pending is not None)
+                       search_count=len(answer.searches), scoring_count=len(answer.scorings),
+                       proposal_pending=self.pending is not None)
         return answer
+
+    def _run_scoring(self, block, call_number: int, number: int, answer: Answer) -> dict:
+        """Get scores from the scoring API. Logs the request, the count, and the model version."""
+        arguments = block.input if isinstance(block.input, dict) else {}
+        self.log.write("tool_call", number, tool=block.name, call_number=call_number, arguments=arguments)
+        entry = {"tool": block.name, "request": arguments, "count": 0, "versions": [], "error": ""}
+        if call_number > MAX_TOOL_CALLS:
+            entry["error"] = (f"The limit of {MAX_TOOL_CALLS} tool calls per question is reached. "
+                              "Answer with the results you have.")
+        else:
+            try:
+                reply, versions = self.scoring.run(block.name, arguments)
+                entry["count"], entry["versions"] = len(reply["scores"]), versions
+            except (ScoringUnavailable, ValueError) as failure:
+                entry["error"] = str(failure)
+        answer.scorings.append(entry)
+        if entry["error"]:
+            self.log.write("tool_result", number, call_number=call_number, status="failed", error=entry["error"])
+            return {"type": "tool_result", "tool_use_id": block.id,
+                    "content": json.dumps({"status": "failed", "error": entry["error"]}), "is_error": True}
+        self.log.write("tool_result", number, call_number=call_number, status="ok",
+                       score_count=entry["count"], model_versions=entry["versions"])
+        return {"type": "tool_result", "tool_use_id": block.id, "content": json.dumps(reply), "is_error": False}
 
     def _run_search(self, block, call_number: int, number: int, answer: Answer) -> dict:
         """Search the documents. Logs the query and the citations returned, not their text."""

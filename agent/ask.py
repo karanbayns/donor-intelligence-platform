@@ -7,14 +7,16 @@ Run from the repository root, with the database running:
 With a question, answers it and exits. Without one, starts an interactive session in
 which follow-up questions keep the earlier conversation; press Return on an empty line to
 end it. Each answer is followed by the SQL statements that produced it, and by the
-documents it searched, with the citations returned. Every question, query, search, and
-answer is recorded in logs/agent.jsonl.
+documents it searched, with the citations returned, and by any scores requested from the
+scoring API. Every question, query, search, scoring call, and answer is recorded in
+logs/agent.jsonl.
 
 When the agent proposes a new donor, the proposal is shown and nothing is added until you
 type yes. A possible duplicate needs a second yes. Anything else, or the end of input,
 cancels the proposal. Each proposal, decision, and new key is recorded in the log.
 """
 
+import json
 import sys
 
 from agent.assistant import Answer, Assistant
@@ -58,6 +60,13 @@ def print_answer(answer: Answer) -> None:
                 print(f"    {citation}")
             if search.stale:
                 print(f"    note: changed since the index was built: {', '.join(search.stale)}")
+    if answer.scorings:
+        print()
+        print("Scores requested:")
+        for number, scoring in enumerate(answer.scorings, start=1):
+            outcome = (f"failed: {scoring['error']}" if scoring["error"]
+                       else f"{scoring['count']} donors, model version {', '.join(scoring['versions']) or 'none'}")
+            print(f"[{number}] {scoring['tool']} {json.dumps(scoring['request'])} ({outcome})")
     print()
 
 

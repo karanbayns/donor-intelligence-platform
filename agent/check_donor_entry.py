@@ -60,8 +60,9 @@ def main() -> int:
     log = AuditLog("logs/check_donor_entry.jsonl")
     assistant = Assistant(log=log)
     tool_names = sorted(tool["name"] for tool in assistant.tools)
-    record("Claude has no tool that writes: only the query, the search, and the proposal",
-           tool_names == ["propose_new_donor", "run_sql_query", "search_documents"], ", ".join(tool_names))
+    record("Claude has no tool that writes: only the query, the search, the scores, and the proposal",
+           tool_names == ["get_donor_scores", "propose_new_donor", "rank_donors", "run_sql_query",
+                          "search_documents"], ", ".join(tool_names))
     start = entered_count()
 
     # 1. Claude proposes the requested donor, and nothing is added yet.
