@@ -25,7 +25,7 @@ The system is designed around five components.
 
 - **Data layer.** Public files are loaded into SQL Server and organized into staging, core, and mart schemas using T-SQL. One command rebuilds every layer and checks the result.
 - **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. Later milestones add two more tools: the scoring service and retrieval over project documents.
-- **Propensity model.** A model trained on features from the mart ranks donors by likelihood to respond and is served through a scoring API. A graph neural network is trained as a challenger and compared with it on the same validation data.
+- **Propensity model.** Models trained on features from the mart rank donors by likelihood to respond: logistic regression as the baseline, compared with LightGBM, XGBoost, and a deep neural network, each tuned with Optuna. The selected model is served through a scoring API.
 - **Evaluation.** A fixed set of test questions measures the agent, and the results are reported in this README.
 - **Interface.** A Streamlit application for fundraising staff.
 
@@ -126,6 +126,7 @@ Detailed issues are tracked on the repository's Milestones page.
 
 - SQL Server 2022 in Docker, with T-SQL for the data layer
 - Python for data processing, modelling, and the agent
+- scikit-learn, LightGBM, XGBoost, and PyTorch for the propensity models, with Optuna for tuning
 - Anthropic Claude API as the language model provider
 - FastAPI for the scoring service
 - Streamlit for the interface
