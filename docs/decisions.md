@@ -138,3 +138,12 @@
 - Entered donors are declined with a reason: the model needs a gift history and a 97NK mailing, and entered donors have neither (D7, D9).
 - The agent reaches the scores over HTTP, so its own process never loads a model library (D10). The service listens on 127.0.0.1 only.
 - Alternatives considered: storing scores in a database table, which would let the agent query them in SQL, but would need a new table, a login with write permission, and a refresh whenever the model changes; and loading the model inside the agent, which would bring LightGBM, XGBoost, or PyTorch into the agent's process.
+
+## D15: Streamlit application (M5)
+
+- Decision: a Streamlit application in app/ has four pages: Ask, Rankings, Donor lookup, and Model results. It reuses the agent, the document search, and the scoring API, and does not reimplement querying, scoring, or donor entry.
+- Donor entry: on the Ask page, a proposed donor is shown with Add donor and Cancel buttons. Nothing is added without a click, and a possible duplicate needs a second, explicit confirmation, as on the command line (D7). Each browser session has its own agent and conversation, and every conversation is logged to logs/agent.jsonl, as on the command line.
+- Scores come from the scoring API over HTTP, so the application never loads a model library (D10, D14).
+- Access: the application listens on 127.0.0.1 only, as set in .streamlit/config.toml, because it can add donors and has no login. Streamlit's usage statistics are switched off.
+- The Donor lookup page shows one donor's attributes from mart.donor_profile, read as agent_reader. The data is the public KDD Cup 1998 dataset, and the page is reachable from this computer only.
+- Alternatives considered: access from other devices, which would need a login and is not needed for a demonstration on one computer; and keeping donor entry on the command line only.
