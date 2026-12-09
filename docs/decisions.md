@@ -141,9 +141,13 @@
 
 ## D15: Streamlit application (M5)
 
-- Decision: a Streamlit application in app/ has four pages: Ask, Rankings, Donor lookup, and Model results. It reuses the agent, the document search, and the scoring API, and does not reimplement querying, scoring, or donor entry.
-- Donor entry: on the Ask page, a proposed donor is shown with Add donor and Cancel buttons. Nothing is added without a click, and a possible duplicate needs a second, explicit confirmation, as on the command line (D7). Each browser session has its own agent and conversation, and every conversation is logged to logs/agent.jsonl, as on the command line.
-- Scores come from the scoring API over HTTP, so the application never loads a model library (D10, D14).
+## D15: Streamlit application (M5)
+
+- Decision: a Streamlit application with four pages: Ask, Rankings, Donor lookup, and Model results. It reuses the agent, the document search, and the scoring API, and does not reimplement querying, scoring, or donor entry.
+- Structure: the application is one file, app/app.py, in which each page is a function. It runs with `uv run --env-file .env streamlit run app/app.py`. The check, app/check_app.py, uses Streamlit's AppTest to run the whole application once and then each page on its own, with and without the scoring API.
+- Donor entry: on the Ask page, a proposed donor is shown with Add donor and Cancel buttons, and nothing is added without a click. When the proposal has possible duplicates, Add donor stays disabled until a checkbox naming them is ticked; this is the application's form of the explicit confirmation in D7. While a proposal is open, the question box is disabled, so that every proposal receives a decision.
+- Logging: each browser session has its own agent and conversation, and every conversation is logged to logs/agent.jsonl, as on the command line.
+- Scoring: scores come from the scoring API over HTTP, so the application never loads a model library (D10, D14).
+- Donor lookup: the page shows one donor's score and main attributes. The attributes come from mart.donor_profile, read as agent_reader (D5).
 - Access: the application listens on 127.0.0.1 only, as set in .streamlit/config.toml, because it can add donors and has no login. Streamlit's usage statistics are switched off.
-- The Donor lookup page shows one donor's attributes from mart.donor_profile, read as agent_reader. The data is the public KDD Cup 1998 dataset, and the page is reachable from this computer only.
-- Alternatives considered: access from other devices, which would need a login and is not needed for a demonstration on one computer; and keeping donor entry on the command line only.
+- Alternatives considered: one file per page with a shared helper module, which needed seven files for the same four pages; access from other devices, which would need a login and is not needed for a demonstration on one computer; and keeping donor entry on the command line only.
