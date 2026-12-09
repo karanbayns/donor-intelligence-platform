@@ -102,3 +102,12 @@
 - LightGBM and XGBoost need Homebrew's OpenMP library on macOS (brew install libomp); scikit-learn and PyTorch bundle their own.
 - On macOS, PyTorch and LightGBM cannot share one Python process: with LightGBM loaded first, PyTorch hangs, and with PyTorch loaded first, LightGBM crashes. Each model is therefore trained in its own process, which loads only the libraries that model needs. model/check_libraries.py checks each combination in a separate process.
 - Versions: LightGBM 4.7.0, XGBoost 3.4.1, Optuna 5.1.0, and PyTorch 2.15.0, pinned in uv.lock.
+
+## D11: Evaluation metrics (M3-01)
+
+- Decision: every model is evaluated once on the validation sample, which serves as the test set, with ROC AUC, average precision, top-decile lift, a lift chart by decile, a calibration chart, the Brier score, and net mailing profit.
+- Net mailing profit follows the original KDD Cup 1998 task, in which each mailing cost $0.68. A donor is mailed when the model's predicted probability of responding, multiplied by the average gift of responders in the learning sample, is at least $0.68. With an average gift of $15.62, that means a predicted probability of at least about 4.35%. The profit is the sum, over the mailed donors, of their actual gift (target_d) minus $0.68.
+- The average gift is computed from the learning sample only, so the mailing rule uses nothing from the test set.
+- Each model's profit is reported with the number of donors mailed and their response rate, and compared with the profit of mailing every donor in the test set.
+- The rule relies on calibrated probabilities. Models trained without class weights are used as they are; models trained with balanced weights are calibrated first (D10).
+- Alternatives considered: ranking metrics only, which would not show what a model is worth in dollars; a two-stage model that also predicts the gift amount, which matches the original task more closely but is a separate modelling task. The two-stage model is recorded as future work in the model card.
