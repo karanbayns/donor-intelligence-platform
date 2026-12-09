@@ -1,0 +1,7 @@
+# The application listens on this computer only, because it can add donors and has no login
+# (docs/decisions.md, D15).
+[server]
+address = "127.0.0.1"
+
+[browser]
+gatherUsageStats = false
