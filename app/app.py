@@ -19,6 +19,9 @@ scoring API through agent.scoring_tool.ScoringClient, so no model library is loa
 (D10, D14), and donor attributes are read as agent_reader. It listens on 127.0.0.1 only,
 as set in .streamlit/config.toml, because it can add donors and has no login.
 
+The look (light and dark themes, burgundy accent, sans-serif font) is set in
+.streamlit/config.toml; viewers choose light or dark in the settings menu.
+
 The navigation runs only when Streamlit starts this file, so that app/check_app.py can load
 the file and run each page function on its own.
 """
@@ -40,6 +43,15 @@ import streamlit as st  # noqa: E402
 from agent.scoring_tool import START_COMMAND, ScoringClient, ScoringUnavailable  # noqa: E402
 
 DOCS = REPO_ROOT / "docs"
+DATA_DOI = "https://doi.org/10.24432/C5401H"  # the dataset citation in README.md
+# Shown while a conversation is empty; clicking one asks it as if typed. The first three
+# use SQL and the last uses document search; none needs the scoring API.
+EXAMPLE_QUESTIONS = (
+    "How many donors are in each sample?",
+    "What is the response rate to the 97NK mailing in the learning sample?",
+    "Which five states have the most learning-sample donors, and what is each state's response rate?",
+    "What does the RFA code mean, according to the data dictionary?",
+)
 MODELS = REPO_ROOT / "models"
 PROFILE_COLUMNS = {"sample": "Sample", "state": "State", "gender": "Gender", "age": "Age",
                    "homeownr": "Home owner", "income": "Income category", "first_gift_date": "First gift",
@@ -172,9 +184,17 @@ def ask_page() -> None:
     if assistant.pending is not None:
         show_proposal(assistant)
 
+    clicked = None
+    if not st.session_state.turns and assistant.pending is None:
+        st.markdown("**Try an example question**")
+        columns = st.columns(2)
+        for index, text in enumerate(EXAMPLE_QUESTIONS):
+            if columns[index % 2].button(text, key=f"example_{index}", width="stretch"):
+                clicked = text
+
     # While a proposal is open, the question box is disabled, so that every proposal gets a decision.
     question = st.chat_input("Ask about the donor data, the documents, or the scores",
-                             disabled=assistant.pending is not None)
+                             disabled=assistant.pending is not None) or clicked
     if question:
         with st.spinner("Working on it..."):
             try:
@@ -316,7 +336,8 @@ def results_page() -> None:
 def sidebar() -> None:
     with st.sidebar:
         st.markdown("**Donor Intelligence Platform**")
-        st.caption("KDD Cup 1998 data. A demonstration, not for decisions about real people.")
+        st.caption("A demonstration on public data, not for decisions about real people.")
+        st.caption(f"Data: KDD Cup 1998, UCI Machine Learning Repository ([doi.org/10.24432/C5401H]({DATA_DOI}))")
         reachable, message = database_status()
         (st.success if reachable else st.error)(message)
         health = api_health()
@@ -331,10 +352,10 @@ PAGES = {"ask_page": "Ask", "rankings_page": "Rankings", "donor_page": "Donor lo
 
 def main() -> None:
     st.set_page_config(page_title="Donor Intelligence Platform", layout="wide")
-    navigation = st.navigation([st.Page(ask_page, title="Ask", default=True),
-                                st.Page(rankings_page, title="Rankings"),
-                                st.Page(donor_page, title="Donor lookup"),
-                                st.Page(results_page, title="Model results")])
+    navigation = st.navigation([st.Page(ask_page, title="Ask", icon=":material/chat:", default=True),
+                                st.Page(rankings_page, title="Rankings", icon=":material/leaderboard:"),
+                                st.Page(donor_page, title="Donor lookup", icon=":material/person_search:"),
+                                st.Page(results_page, title="Model results", icon=":material/insights:")])
     sidebar()
     navigation.run()
 

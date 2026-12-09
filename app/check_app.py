@@ -11,7 +11,8 @@ every page is tested. The Rankings, Donor lookup, and Model results pages are ru
 once with the scoring API at its usual address, and once with an address where nothing
 listens, to check that the pages explain a missing API instead of failing. The Ask page
 starts the agent but is never sent a question, so the check makes no call to the Claude
-API. Prints PASS or FAIL only. Exits with 1 if a check fails.
+API; it checks that the 4 example questions are shown, without clicking them. Prints PASS
+or FAIL only. Exits with 1 if a check fails.
 """
 
 import os
@@ -76,6 +77,8 @@ def main() -> int:
     record("The application starts, with the sidebar and the Ask page", not test.exception
            and len(test.chat_input) == 1 and len(test.sidebar.success) + len(test.sidebar.warning)
            + len(test.sidebar.error) >= 2, errors(test))
+    examples = [button for button in test.button if (button.key or "").startswith("example_")]
+    record("On an empty conversation, the Ask page shows the 4 example questions", len(examples) == 4)
 
     for label, address in (("with the API at its usual address", usual), ("with no API", UNREACHABLE)):
         if address:
