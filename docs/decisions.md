@@ -129,6 +129,7 @@
 - In the first search, four settings were chosen at or near the edge of their ranges: LightGBM's learning_rate (0.0056, range 0.005 to 0.2) and colsample_bytree (0.403, range 0.4 to 1.0), XGBoost's reg_alpha (9.61, range 0.001 to 10), and the neural network's weight_decay (0.0085, range 0.000001 to 0.01). Those ranges were widened, and the three models were tuned again in new Optuna studies (search space version 2). The maximum number of trees rose from 2,000 to 5,000, so that a smaller learning rate is not cut short. The search for logistic regression was not changed, because none of its settings was at an edge.
 - First-search cross-validated ROC AUC: logistic regression 0.6248, LightGBM 0.6192, XGBoost 0.6288, and the deep neural network 0.6266. Every difference from the baseline was smaller than one standard deviation across the folds.
 - Alternatives considered: the simplest model within one standard error of the best, which would favour logistic regression unless another model were clearly better; and choosing after seeing the test results, which was rejected because the test figures would then be biased.
+- Second search (search space version 2): the ranges in which a selected setting had reached an edge were widened, and LightGBM, XGBoost, and the neural network were retuned; logistic regression kept its first search. Mean cross-validated ROC AUC moved from 0.6192 to 0.6250 for LightGBM, from 0.6288 to 0.6279 for XGBoost, and from 0.6266 to 0.6261 for the neural network. XGBoost remained the highest and is the selected model. The four models lie within 0.0031 of one another, less than the standard deviation across folds of any of them (0.0075 to 0.0095), so the rule decides between models whose difference is within noise. Some settings again reached an edge of the wider ranges, among them XGBoost's max_depth of 2 and reg_alpha of 94.87. The ranges were not widened again, because the second widening did not raise XGBoost's score.
 
 ## D14: Scoring API (M3-02)
 
@@ -138,8 +139,6 @@
 - Entered donors are declined with a reason: the model needs a gift history and a 97NK mailing, and entered donors have neither (D7, D9).
 - The agent reaches the scores over HTTP, so its own process never loads a model library (D10). The service listens on 127.0.0.1 only.
 - Alternatives considered: storing scores in a database table, which would let the agent query them in SQL, but would need a new table, a login with write permission, and a refresh whenever the model changes; and loading the model inside the agent, which would bring LightGBM, XGBoost, or PyTorch into the agent's process.
-
-## D15: Streamlit application (M5)
 
 ## D15: Streamlit application (M5)
 
