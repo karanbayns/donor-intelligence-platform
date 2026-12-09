@@ -24,8 +24,8 @@ This project builds an end-to-end system on public data: a SQL Server data mart,
 The system is designed around five components.
 
 - **Data layer.** Public files are loaded into SQL Server and organized into staging, core, and mart schemas using T-SQL. One command rebuilds every layer and checks the result.
-- **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. It answers questions about the project documentation and the data dictionary by searching them, and cites the file and section of each passage it uses. The scoring service is added as a further tool in Milestone 3.
-- **Propensity model.** Models trained on features from the mart rank donors by likelihood to respond: logistic regression as the baseline, compared with LightGBM, XGBoost, and a deep neural network, each tuned with Optuna. The selected model is served through a scoring API.
+- **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. It answers questions about the project documentation and the data dictionary by searching them, and cites the file and section of each passage it uses. It also gives donors' propensity scores, by calling the scoring API.
+- **Propensity model.** Models trained on features from the mart rank donors by likelihood to respond: logistic regression as the baseline, compared with LightGBM, XGBoost, and a deep neural network, each tuned with Optuna. The model with the highest cross-validated ROC AUC is served through a scoring API (`docs/decisions.md`, D13 and D14).
 - **Evaluation.** A fixed set of test questions measures the agent, and the results are reported in this README.
 - **Interface.** A Streamlit application for fundraising staff.
 
@@ -75,7 +75,7 @@ The script is safe to run again on an existing database. Raw files that are alre
 
 ## Agent
 
-The agent is a command-line application that answers questions about the donor data and the project documentation, and adds new donors. It uses the Anthropic Claude API; the model is set by `ANTHROPIC_MODEL` in `.env`, and defaults to `claude-sonnet-5-5`.
+The agent is a command-line application that answers questions about the donor data and the project documentation, gives donors' propensity scores, and adds new donors. It uses the Anthropic Claude API; the model is set by `ANTHROPIC_MODEL` in `.env`, and defaults to `claude-sonnet-5-5`.
 
 ### Setup
 1. Rebuild the database as described in [Database](#database).
@@ -90,14 +90,15 @@ uv run --env-file .env python -m agent.ask "How many donors responded to the 97N
 uv run --env-file .env python -m agent.ask
 ```
 
-The first command answers one question. The second starts a session in which follow-up questions keep the earlier conversation; press Return on an empty line to end it. Each answer is followed by the SQL statements that produced it, and by the documents it searched, with the citations returned.
+The first command answers one question. The second starts a session in which follow-up questions keep the earlier conversation; press Return on an empty line to end it. Each answer is followed by the SQL statements that produced it, by the documents it searched, with the citations returned, and by any scores it requested.
 
 ### How it works
 - **Schema.** Claude receives every mart view and column with its description, read from the database (`docs/mart_columns.csv`).
 - **Queries.** The query tool accepts one SELECT statement that reads only mart views, checked with sqlglot before it is sent. It runs the statement as `agent_reader`, returns at most 100 rows, and cancels it after 30 seconds. Rejections and database errors are sent back to Claude, which can correct the query. Each question allows at most 8 tool calls.
 - **Documents.** The search tool looks through README.md, DATA.md, the files in `docs/`, the data dictionary, and `valtargt.readme`. It combines embeddings from a local open model (BAAI/bge-small-en-v1.5, run with fastembed) with BM25 keyword ranking, and returns five passages, each cited by file and section (`docs/decisions.md`, D12). The index is built locally and is not committed, because the data dictionary is distributed with the dataset under the usage terms in `DATA.md`.
+- **Scores.** Two tools give propensity scores: `get_donor_scores` for up to 20 donors, and `rank_donors` for the 50 or fewer donors of one sample with the highest scores. They call the [scoring API](#scoring-api) over HTTP, so the agent's own process never loads a model library (`docs/decisions.md`, D10 and D14). Scores of learning-sample donors are flagged as in-sample. If the API is not running, the tools say so and give the command to start it, and the other tools keep working.
 - **Adding donors.** Claude can propose a donor, which the database validates without changing data. The application shows the proposal, and the donor is added only if you type `yes`; a possible duplicate needs a second `yes`. Claude has no tool that writes: only the application adds the donor, through a stored procedure run as `agent_writer` (`docs/decisions.md`, D7).
-- **Log.** Every question, SQL statement, search query and its citations, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows and passage texts are never logged.
+- **Log.** Every question, SQL statement, search query and its citations, scoring call and the model version that answered it, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows and passage texts are never logged.
 
 ### Checks
 
@@ -112,6 +113,38 @@ The first command answers one question. The second starts a session in which fol
 | `retrieval.check_retrieval` (no `--env-file` needed) | Document search on 12 questions with known sources; writes `docs/retrieval_eval.md` | None |
 
 A rebuild removes the test donors.
+
+## Scoring API
+
+The scoring API serves the propensity model chosen by the selection rule: the highest mean cross-validated ROC AUC, fixed before the test set was scored (`docs/decisions.md`, D13). It is a FastAPI application that listens on `127.0.0.1` only, so it is reachable from this computer alone.
+
+### Start
+1. Rebuild the database as described in [Database](#database), and keep it running.
+2. Train the models, if `models/selected_model.json` does not exist yet: `uv run --env-file .env python -m model.train --model all`. The results are in `docs/model_cv.md`.
+3. From the repository root, run:
+
+```bash
+uv run --env-file .env uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+At startup, the API loads the selected model, checks that its version matches `models/selected_model.json`, reads the features of every donor from the files, and scores them in memory; this takes some seconds. It refuses to start if the model file was replaced after the selection. Interactive documentation is at http://127.0.0.1:8000/docs.
+
+### Endpoints
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | The model and its version, the selection rule, the number of donors scored in each sample, and the mailing cut-off |
+| `GET /donors/{controln}/score` | One donor's score |
+| `GET /rankings?sample=validation&top=100` | The donors of one sample with the highest scores, best first (`top` from 1 to 1,000) |
+
+Each score gives the predicted probability of responding to the 97NK mailing, the decile within the donor's sample (1 holds the 10% with the highest scores), whether the mailing rule of D11 would mail the donor, the sample, whether the donor was in the training data, and the model and its version. Learning-sample donors were used for training, so their scores are in-sample; validation-sample scores are not. An unknown key returns 404. A donor entered through the agent returns 422 with the reason: the model needs a gift history and a 97NK mailing, and entered donors have neither.
+
+### Check
+```bash
+uv run --env-file .env python -m api.check_api
+```
+
+The check starts the application in its own process, without a server, and tests every endpoint, the error responses, and, once the test evaluation has run (`model/evaluate.py`), that the API's scores for validation donors equal the recorded test predictions.
 
 ## Milestones
 
@@ -131,7 +164,7 @@ Detailed issues are tracked on the repository's Milestones page.
 - Python for data processing, modelling, and the agent
 - scikit-learn, LightGBM, XGBoost, and PyTorch for the propensity models, with Optuna for tuning
 - Anthropic Claude API as the language model provider
-- FastAPI for the scoring service
+- FastAPI and uvicorn for the scoring API, and httpx for the agent's calls to it
 - Streamlit for the interface
 - GitHub Actions for continuous integration
 - fastembed and rank-bm25 for document retrieval, with embeddings stored as NumPy arrays
@@ -140,7 +173,8 @@ Detailed issues are tracked on the repository's Milestones page.
 
 1. Rebuild the database as described in [Database](#database).
 2. Set up and run the agent as described in [Agent](#agent).
-3. Instructions for the scoring API and the interface will be added as each milestone is completed.
+3. Train the models and start the scoring API as described in [Scoring API](#scoring-api).
+4. Instructions for the interface will be added in Milestone 5.
 
 ## Evaluation results
 
