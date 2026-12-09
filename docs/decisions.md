@@ -122,3 +122,19 @@
 - The index is built locally and is not committed. The data dictionary's header marks it as confidential, and it is distributed with the dataset under the usage terms recorded in DATA.md, so it is not redistributed through this repository.
 - Alternatives considered: sentence-transformers, which would load PyTorch; Voyage AI, which would need a second account and API key, and would send the documents to another provider; and Chroma, sqlite-vec, and FAISS, which are designed for collections much larger than this one.
 - Checked by retrieval/check_retrieval.py, which reports the hit rate on test questions whose answers are in known sections.
+
+## D13: Model selection and the second search (M3-01)
+
+- Decision: the scoring API serves the model with the highest mean cross-validated ROC AUC. The rule was fixed before the test set was scored, and model/train.py applies it and records the choice in models/selected_model.json. The test results show how every model performs, but they do not choose between them.
+- In the first search, four settings were chosen at or near the edge of their ranges: LightGBM's learning_rate (0.0056, range 0.005 to 0.2) and colsample_bytree (0.403, range 0.4 to 1.0), XGBoost's reg_alpha (9.61, range 0.001 to 10), and the neural network's weight_decay (0.0085, range 0.000001 to 0.01). Those ranges were widened, and the three models were tuned again in new Optuna studies (search space version 2). The maximum number of trees rose from 2,000 to 5,000, so that a smaller learning rate is not cut short. The search for logistic regression was not changed, because none of its settings was at an edge.
+- First-search cross-validated ROC AUC: logistic regression 0.6248, LightGBM 0.6192, XGBoost 0.6288, and the deep neural network 0.6266. Every difference from the baseline was smaller than one standard deviation across the folds.
+- Alternatives considered: the simplest model within one standard error of the best, which would favour logistic regression unless another model were clearly better; and choosing after seeing the test results, which was rejected because the test figures would then be biased.
+
+## D14: Scoring API (M3-02)
+
+- Decision: a FastAPI service serves the model selected under D13. At startup it loads that model, checks that the model file's version matches models/selected_model.json, reads the features of every donor from the files as agent_reader, and scores them in memory. Requests are then answered from memory, so every score comes from the loaded model, and nothing is written to the database.
+- Endpoints: /health, /donors/{controln}/score, and /rankings for the top donors of one sample. Each score is returned with the model version, the decile within the donor's sample, and whether the mailing rule of D11 would mail the donor.
+- Learning-sample donors are scored, but are flagged as in the training data, because their scores are in-sample. Validation-sample scores are out-of-sample.
+- Entered donors are declined with a reason: the model needs a gift history and a 97NK mailing, and entered donors have neither (D7, D9).
+- The agent reaches the scores over HTTP, so its own process never loads a model library (D10). The service listens on 127.0.0.1 only.
+- Alternatives considered: storing scores in a database table, which would let the agent query them in SQL, but would need a new table, a login with write permission, and a refresh whenever the model changes; and loading the model inside the agent, which would bring LightGBM, XGBoost, or PyTorch into the agent's process.
