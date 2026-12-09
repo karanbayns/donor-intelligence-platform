@@ -112,3 +112,13 @@
 - The rule relies on calibrated probabilities. Models trained without class weights are used as they are; models trained with balanced weights are calibrated first (D10).
 - Performance is also reported by segment: gender, age band, and state.
 - Alternatives considered: ranking metrics alone, which do not show what a model is worth in dollars; and a two-stage model that also predicts the gift amount, which matches the original task more closely but is a separate modelling task. The two-stage model is recorded as future work in the model card.
+
+## D12: Document retrieval for the agent (M3-04)
+
+- Decision: the agent searches the project documents with a hybrid of embeddings and keyword ranking. The embeddings come from a local open model, BAAI/bge-small-en-v1.5, run with fastembed, and the keyword ranking uses BM25 (rank-bm25). Reciprocal rank fusion merges the two rankings.
+- Documents: README.md, DATA.md, the files in docs/, the data dictionary (cup98dic.txt), and valtargt.readme. Markdown files are split by heading and the data dictionary by field, so that every result can be cited by its file and section.
+- Storage: the chunks and their embeddings are saved as JSON and NumPy files in retrieval/index/. The corpus is small enough for an exact search over every chunk in memory, so a vector database would add a dependency without a benefit.
+- fastembed runs on ONNX Runtime and does not load PyTorch, so retrieval avoids the PyTorch conflict recorded in D10. It is free, and it works offline once the model has been downloaded.
+- The index is built locally and is not committed. The data dictionary's header marks it as confidential, and it is distributed with the dataset under the usage terms recorded in DATA.md, so it is not redistributed through this repository.
+- Alternatives considered: sentence-transformers, which would load PyTorch; Voyage AI, which would need a second account and API key, and would send the documents to another provider; and Chroma, sqlite-vec, and FAISS, which are designed for collections much larger than this one.
+- Checked by retrieval/check_retrieval.py, which reports the hit rate on test questions whose answers are in known sections.
