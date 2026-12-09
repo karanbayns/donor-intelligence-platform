@@ -244,6 +244,7 @@ mssql-data/
 # Model and vector index artifacts (rebuilt by scripts)
 models/*.joblib
 models/*.pkl
+models/optuna.db
 *.faiss
 vector_index/
 
