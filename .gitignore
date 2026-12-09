@@ -245,6 +245,8 @@ mssql-data/
 models/*.joblib
 models/*.pkl
 models/optuna.db
+models/test_predictions_*.csv
+models/test_predictions_*.json
 *.faiss
 vector_index/
 
