@@ -1,5 +1,7 @@
 # Donor Intelligence Platform
 
+[![CI](https://github.com/karanbayns/donor-intelligence-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/karanbayns/donor-intelligence-platform/actions/workflows/ci.yml)
+
 An end-to-end applied AI project built on public fundraising data. It combines an SQL Server data mart, a donor propensity model, and an evaluated retrieval-augmented generation (RAG) agent.
 
 ## Problem statement
@@ -27,7 +29,7 @@ The system is designed around five components.
 - **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. It answers questions about the project documentation and the data dictionary by searching them, and cites the file and section of each passage it uses. It also gives donors' propensity scores, by calling the scoring API.
 - **Propensity model.** Models trained on features from the mart rank donors by likelihood to respond: logistic regression as the baseline, compared with LightGBM, XGBoost, and a deep neural network, each tuned with Optuna. The model with the highest cross-validated ROC AUC is served through a scoring API (`docs/decisions.md`, D13 and D14).
 - **Evaluation.** A fixed set of test questions measures the agent, and the results are reported in this README.
-- **Interface.** A Streamlit application for fundraising staff.
+- **Interface.** A Streamlit application with four pages: Ask, Rankings, Donor lookup, and Model results (`docs/decisions.md`, D15).
 
 ## Data
 
@@ -97,7 +99,7 @@ The first command answers one question. The second starts a session in which fol
 - **Queries.** The query tool accepts one SELECT statement that reads only mart views, checked with sqlglot before it is sent. It runs the statement as `agent_reader`, returns at most 100 rows, and cancels it after 30 seconds. Rejections and database errors are sent back to Claude, which can correct the query. Each question allows at most 8 tool calls.
 - **Documents.** The search tool looks through README.md, DATA.md, the files in `docs/`, the data dictionary, and `valtargt.readme`. It combines embeddings from a local open model (BAAI/bge-small-en-v1.5, run with fastembed) with BM25 keyword ranking, and returns five passages, each cited by file and section (`docs/decisions.md`, D12). The index is built locally and is not committed, because the data dictionary is distributed with the dataset under the usage terms in `DATA.md`.
 - **Scores.** Two tools give propensity scores: `get_donor_scores` for up to 20 donors, and `rank_donors` for the 50 or fewer donors of one sample with the highest scores. They call the [scoring API](#scoring-api) over HTTP, so the agent's own process never loads a model library (`docs/decisions.md`, D10 and D14). Scores of learning-sample donors are flagged as in-sample. If the API is not running, the tools say so and give the command to start it, and the other tools keep working.
-- **Adding donors.** Claude can propose a donor, which the database validates without changing data. The application shows the proposal, and the donor is added only if you type `yes`; a possible duplicate needs a second `yes`. Claude has no tool that writes: only the application adds the donor, through a stored procedure run as `agent_writer` (`docs/decisions.md`, D7).
+- **Adding donors.** Claude can propose a donor, which the database validates without changing data. The application shows the proposal, and the donor is added only if you type `yes`; a possible duplicate needs a second `yes`. Claude has no tool that writes: only the application adds the donor, through a stored procedure run as `agent_writer` (`docs/decisions.md`, D7). In the [application](#application), Add donor and Cancel buttons replace typing `yes`.
 - **Log.** Every question, SQL statement, search query and its citations, scoring call and the model version that answered it, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows and passage texts are never logged.
 
 ### Checks
@@ -110,7 +112,7 @@ The first command answers one question. The second starts a session in which fol
 | `agent.check_donor_tool` | The donor rules, duplicates, and the `agent_writer` procedures; adds 2 test donors | None |
 | `agent.check_assistant` | One question with a known answer, and its log | A few |
 | `agent.check_donor_entry` | Proposal, cancellation, confirmation, and the log; adds 1 test donor | About 6 to 8 |
-| `retrieval.check_retrieval` (no `--env-file` needed) | Document search on 12 questions with known sources; writes `docs/retrieval_eval.md` | None |
+| `retrieval.check_retrieval` (no `--env-file` needed) | Document search on 12 questions with known sources; writes `docs/retrieval_eval.md`. With `--fail-below 1.0`, as in continuous integration, it fails if a question is not answered in the first five results | None |
 
 A rebuild removes the test donors.
 
@@ -127,7 +129,7 @@ The scoring API serves the propensity model chosen by the selection rule: the hi
 uv run --env-file .env uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-At startup, the API loads the selected model, checks that its version matches `models/selected_model.json`, reads the features of every donor from the files, and scores them in memory; this takes some seconds. It refuses to start if the model file was replaced after the selection. Interactive documentation is at http://127.0.0.1:8000/docs.
+At startup, the API loads the selected model, checks that its version matches `models/selected_model.json`, reads the features of every donor from the mart views, and scores them in memory; this takes some seconds. It refuses to start if the model file was replaced after the selection. Interactive documentation is at http://127.0.0.1:8000/docs.
 
 ### Endpoints
 
@@ -145,40 +147,6 @@ uv run --env-file .env python -m api.check_api
 ```
 
 The check starts the application in its own process, without a server, and tests every endpoint, the error responses, and, once the test evaluation has run (`model/evaluate.py`), that the API's scores for validation donors equal the recorded test predictions.
-
-## Milestones
-
-| Milestone | Focus |
-|---|---|
-| M1 | SQL Server data foundation |
-| M2 | AI agent: natural-language queries into the mart and adding new donors |
-| M3 | Propensity model, scoring API, and document retrieval for the agent |
-| M4 | Evaluation of the model and the agent |
-| M5 | Interface and packaging: the Streamlit application, continuous integration, and the final write-up |
-
-Detailed issues are tracked on the repository's Milestones page.
-
-## Technology
-
-- SQL Server 2022 in Docker, with T-SQL for the data layer
-- Python for data processing, modelling, and the agent
-- scikit-learn, LightGBM, XGBoost, and PyTorch for the propensity models, with Optuna for tuning
-- Anthropic Claude API as the language model provider
-- FastAPI and uvicorn for the scoring API, and httpx for the agent's calls to it
-- Streamlit for the interface
-- GitHub Actions for continuous integration
-- fastembed and rank-bm25 for document retrieval, with embeddings stored as NumPy arrays
-
-## Getting started
-
-1. Rebuild the database as described in [Database](#database).
-2. Set up and run the agent as described in [Agent](#agent).
-3. Train the models and start the scoring API as described in [Scoring API](#scoring-api).
-4. Instructions for the interface will be added in Milestone 5.
-
-## Evaluation results
-
-Results will be added in Milestone 4. The model will be evaluated with lift and calibration and compared against a baseline. The agent will be evaluated with SQL execution match, retrieval hit rate, tool selection accuracy, and a faithfulness rubric.
 
 ## Application
 
@@ -223,6 +191,40 @@ GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and on ev
 | Document retrieval | Downloads the two KDD Cup 1998 documentation files from the UCI KDD Archive and checks their SHA-256 hashes, builds the search index, and runs `retrieval.check_retrieval --fail-below 1.0`, which fails if any of the 12 test questions is not answered in the first five results |
 
 The checks that need SQL Server or the Claude API, listed under [Agent](#agent), [Scoring API](#scoring-api), and [Application](#application), are run locally.
+
+## Milestones
+
+| Milestone | Focus |
+|---|---|
+| M1 | SQL Server data foundation |
+| M2 | AI agent: natural-language queries into the mart and adding new donors |
+| M3 | Propensity model, scoring API, and document retrieval for the agent |
+| M4 | Evaluation of the model and the agent |
+| M5 | Interface and packaging: the Streamlit application, continuous integration, and the final write-up |
+
+Detailed issues are tracked on the repository's Milestones page.
+
+## Technology
+
+- SQL Server 2022 in Docker, with T-SQL for the data layer
+- Python for data processing, modelling, and the agent
+- scikit-learn, LightGBM, XGBoost, and PyTorch for the propensity models, with Optuna for tuning
+- Anthropic Claude API as the language model provider
+- FastAPI and uvicorn for the scoring API, and httpx for the agent's calls to it
+- Streamlit for the interface
+- GitHub Actions for continuous integration, with ruff for linting
+- fastembed and rank-bm25 for document retrieval, with embeddings stored as NumPy arrays
+
+## Getting started
+
+1. Rebuild the database as described in [Database](#database).
+2. Set up and run the agent as described in [Agent](#agent).
+3. Train the models and start the scoring API as described in [Scoring API](#scoring-api).
+4. Start the application as described in [Application](#application).
+
+## Evaluation results
+
+Results will be added in Milestone 4. The model will be evaluated with lift and calibration and compared against a baseline. The agent will be evaluated with SQL execution match, retrieval hit rate, tool selection accuracy, and a faithfulness rubric.
 
 ## Limitations and responsible use
 
