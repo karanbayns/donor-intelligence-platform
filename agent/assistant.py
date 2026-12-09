@@ -7,6 +7,9 @@ back. Rejections and database errors are sent back too, so Claude can correct it
 The loop stops when Claude answers, or after MAX_TOOL_CALLS tool calls. Every event is
 written to the audit log (agent/audit_log.py).
 
+When Claude calls search_documents, the loop searches the project documents through
+agent/search_tool.py and sends back the passages with their citations.
+
 When Claude calls propose_new_donor, the loop checks the donor through
 agent/donor_entry.py, which changes nothing. A valid proposal is kept as pending, and
 only the application can add it, by calling decide() after the user confirms (agent/ask.py).
@@ -29,14 +32,16 @@ from agent.donor_entry import (PROPOSE_DONOR_TOOL, DonorNotAdded, DonorProposal,
                                preview_donor)
 from agent.query_tool import QUERY_TOOL, QueryFailed, QueryRejected, QueryResult, run_query
 from agent.schema import format_for_prompt, load_mart_schema
+from agent.search_tool import SEARCH_TOOL, DocumentSearch, SearchFailed, SearchRecord
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
 MAX_TOKENS = 2048
 MAX_TOOL_CALLS = 8
 
 INSTRUCTIONS = """You are a data assistant for a fundraising team. You answer questions about \
-donor data by querying a SQL Server database with the run_sql_query tool, and you can \
-propose new donors with the propose_new_donor tool.
+donor data by querying a SQL Server database with the run_sql_query tool, you answer questions \
+about the project's documentation and the data dictionary with the search_documents tool, and \
+you can propose new donors with the propose_new_donor tool.
 
 The data comes from the KDD Cup 1998 dataset: donor records of a national veterans \
 organization and the response to one mailing in 1997, called 97NK. It does not describe \
@@ -44,8 +49,13 @@ current donors. Donors added through this application have sample = 'entered' an
 fictional.
 
 Rules:
-- Base every number in your answer on the result of a query you ran. Never estimate or \
+- Base every figure about the donor data on the result of a query you ran. Never estimate or \
 invent figures. If the data cannot answer the question, say so.
+- Use search_documents for the meaning of a field or a code, the project's decisions, data \
+quality findings, how the models were built and evaluated, and the project's limitations. \
+Answer only from the passages it returns, and cite each passage you use by its citation, \
+for example (docs/decisions.md > D6: Python driver for SQL Server (M2)). If the passages do \
+not answer the question, say so rather than answering from general knowledge.
 - Write T-SQL for SQL Server: use TOP (n), not LIMIT, and always name views with their \
 schema, for example mart.donor_profile.
 - Prefer aggregates, such as counts, sums, and averages, over lists of individual donors.
@@ -82,6 +92,7 @@ class Answer:
     text: str
     queries: list[QueryRecord] = field(default_factory=list)
     proposals: list[DonorProposal] = field(default_factory=list)  # every check, valid or not
+    searches: list[SearchRecord] = field(default_factory=list)
     pending: DonorProposal | None = None  # the valid proposal awaiting the user's decision
 
 
@@ -102,7 +113,8 @@ class Assistant:
             "text": INSTRUCTIONS + "\n" + schema_text,
             "cache_control": {"type": "ephemeral"},
         }]
-        self.tools = [QUERY_TOOL, PROPOSE_DONOR_TOOL]
+        self.tools = [QUERY_TOOL, SEARCH_TOOL, PROPOSE_DONOR_TOOL]
+        self.documents = DocumentSearch()
         self.messages: list[dict] = []  # the conversation, kept for follow-up questions
         self.question_number = 0
         self.pending: DonorProposal | None = None  # set only by ask(), cleared by decide()
@@ -165,6 +177,8 @@ class Assistant:
                     tool_calls += 1
                     if block.name == PROPOSE_DONOR_TOOL["name"]:
                         tool_results.append(self._run_proposal(block, tool_calls, number, answer))
+                    elif block.name == SEARCH_TOOL["name"]:
+                        tool_results.append(self._run_search(block, tool_calls, number, answer))
                     else:
                         record = self._run_tool(block, tool_calls, number)
                         answer.queries.append(record)
@@ -182,8 +196,34 @@ class Assistant:
         self.notes = []  # delivered with this question
         self.pending = answer.pending
         self.log.write("answer", number, text=answer.text, query_count=len(answer.queries),
-                       proposal_pending=self.pending is not None)
+                       search_count=len(answer.searches), proposal_pending=self.pending is not None)
         return answer
+
+    def _run_search(self, block, call_number: int, number: int, answer: Answer) -> dict:
+        """Search the documents. Logs the query and the citations returned, not their text."""
+        query = str(block.input.get("query", "")) if isinstance(block.input, dict) else ""
+        self.log.write("tool_call", number, tool=block.name, call_number=call_number, query=query)
+        error = ""
+        if call_number > MAX_TOOL_CALLS:
+            error = (f"The limit of {MAX_TOOL_CALLS} tool calls per question is reached. "
+                     "Answer with the results you have.")
+        elif not query.strip():
+            error = "The query is empty."
+        if not error:
+            try:
+                record, results = self.documents.search(query)
+            except SearchFailed as failure:
+                error = str(failure)
+        if error:
+            answer.searches.append(SearchRecord(query=query, error=error))
+            self.log.write("tool_result", number, call_number=call_number, status="failed", error=error)
+            return {"type": "tool_result", "tool_use_id": block.id,
+                    "content": json.dumps({"status": "failed", "error": error}), "is_error": True}
+        answer.searches.append(record)
+        self.log.write("tool_result", number, call_number=call_number, status="ok",
+                       citations=record.citations, stale_documents=record.stale)
+        return {"type": "tool_result", "tool_use_id": block.id,
+                "content": json.dumps(record.to_model_dict(results), ensure_ascii=False), "is_error": False}
 
     def decide(self, add: bool, confirm_duplicates: bool = False) -> int | None:
         """Record the user's decision on the pending proposal, and add the donor if confirmed.

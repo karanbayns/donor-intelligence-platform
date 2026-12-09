@@ -24,7 +24,7 @@ This project builds an end-to-end system on public data: a SQL Server data mart,
 The system is designed around five components.
 
 - **Data layer.** Public files are loaded into SQL Server and organized into staging, core, and mart schemas using T-SQL. One command rebuilds every layer and checks the result.
-- **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. Later milestones add two more tools: the scoring service and retrieval over project documents.
+- **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. It answers questions about the project documentation and the data dictionary by searching them, and cites the file and section of each passage it uses. The scoring service is added as a further tool in Milestone 3.
 - **Propensity model.** Models trained on features from the mart rank donors by likelihood to respond: logistic regression as the baseline, compared with LightGBM, XGBoost, and a deep neural network, each tuned with Optuna. The selected model is served through a scoring API.
 - **Evaluation.** A fixed set of test questions measures the agent, and the results are reported in this README.
 - **Interface.** A Streamlit application for fundraising staff.
@@ -75,11 +75,12 @@ The script is safe to run again on an existing database. Raw files that are alre
 
 ## Agent
 
-The agent is a command-line application that answers questions about the donor data and adds new donors. It uses the Anthropic Claude API; the model is set by `ANTHROPIC_MODEL` in `.env`, and defaults to `claude-sonnet-5-5`.
+The agent is a command-line application that answers questions about the donor data and the project documentation, and adds new donors. It uses the Anthropic Claude API; the model is set by `ANTHROPIC_MODEL` in `.env`, and defaults to `claude-sonnet-5-5`.
 
 ### Setup
 1. Rebuild the database as described in [Database](#database).
 2. Set `ANTHROPIC_API_KEY` in `.env` to a key from the Claude Console. API use is billed separately from a Claude subscription.
+3. Build the document search index with `uv run python -m retrieval.index`. The first run downloads the embedding model (about 67 MB) into `retrieval/cache/`. Run it again whenever a document changes; the agent notes when the index is out of date.
 
 uv installs the Python dependencies on the first run. Run every command from the repository root.
 
@@ -89,13 +90,14 @@ uv run --env-file .env python -m agent.ask "How many donors responded to the 97N
 uv run --env-file .env python -m agent.ask
 ```
 
-The first command answers one question. The second starts a session in which follow-up questions keep the earlier conversation; press Return on an empty line to end it. Each answer is followed by the SQL statements that produced it.
+The first command answers one question. The second starts a session in which follow-up questions keep the earlier conversation; press Return on an empty line to end it. Each answer is followed by the SQL statements that produced it, and by the documents it searched, with the citations returned.
 
 ### How it works
 - **Schema.** Claude receives every mart view and column with its description, read from the database (`docs/mart_columns.csv`).
 - **Queries.** The query tool accepts one SELECT statement that reads only mart views, checked with sqlglot before it is sent. It runs the statement as `agent_reader`, returns at most 100 rows, and cancels it after 30 seconds. Rejections and database errors are sent back to Claude, which can correct the query. Each question allows at most 8 tool calls.
+- **Documents.** The search tool looks through README.md, DATA.md, the files in `docs/`, the data dictionary, and `valtargt.readme`. It combines embeddings from a local open model (BAAI/bge-small-en-v1.5, run with fastembed) with BM25 keyword ranking, and returns five passages, each cited by file and section (`docs/decisions.md`, D12). The index is built locally and is not committed, because the data dictionary is distributed with the dataset under the usage terms in `DATA.md`.
 - **Adding donors.** Claude can propose a donor, which the database validates without changing data. The application shows the proposal, and the donor is added only if you type `yes`; a possible duplicate needs a second `yes`. Claude has no tool that writes: only the application adds the donor, through a stored procedure run as `agent_writer` (`docs/decisions.md`, D7).
-- **Log.** Every question, SQL statement, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows are never logged.
+- **Log.** Every question, SQL statement, search query and its citations, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows and passage texts are never logged.
 
 ### Checks
 
@@ -107,6 +109,7 @@ The first command answers one question. The second starts a session in which fol
 | `agent.check_donor_tool` | The donor rules, duplicates, and the `agent_writer` procedures; adds 2 test donors | None |
 | `agent.check_assistant` | One question with a known answer, and its log | A few |
 | `agent.check_donor_entry` | Proposal, cancellation, confirmation, and the log; adds 1 test donor | About 6 to 8 |
+| `retrieval.check_retrieval` (no `--env-file` needed) | Document search on 12 questions with known sources; writes `docs/retrieval_eval.md` | None |
 
 A rebuild removes the test donors.
 
@@ -131,7 +134,7 @@ Detailed issues are tracked on the repository's Milestones page.
 - FastAPI for the scoring service
 - Streamlit for the interface
 - GitHub Actions for continuous integration
-- Vector search library: to be decided in Milestone 3
+- fastembed and rank-bm25 for document retrieval, with embeddings stored as NumPy arrays
 
 ## Getting started
 

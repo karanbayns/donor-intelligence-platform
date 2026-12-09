@@ -6,8 +6,9 @@ Run from the repository root, with the database running:
 
 With a question, answers it and exits. Without one, starts an interactive session in
 which follow-up questions keep the earlier conversation; press Return on an empty line to
-end it. Each answer is followed by the SQL statements that produced it. Every question,
-query, and answer is recorded in logs/agent.jsonl.
+end it. Each answer is followed by the SQL statements that produced it, and by the
+documents it searched, with the citations returned. Every question, query, search, and
+answer is recorded in logs/agent.jsonl.
 
 When the agent proposes a new donor, the proposal is shown and nothing is added until you
 type yes. A possible duplicate needs a second yes. Anything else, or the end of input,
@@ -46,6 +47,17 @@ def print_answer(answer: Answer) -> None:
                 outcome = f"{query.status}: {query.error}"
             print(f"[{number}] ({outcome})")
             print(query.sql.strip())
+    if answer.searches:
+        print()
+        print("Documents searched:")
+        for number, search in enumerate(answer.searches, start=1):
+            print(f"[{number}] {search.query}")
+            if search.error:
+                print(f"    failed: {search.error}")
+            for citation in search.citations:
+                print(f"    {citation}")
+            if search.stale:
+                print(f"    note: changed since the index was built: {', '.join(search.stale)}")
     print()
 
 

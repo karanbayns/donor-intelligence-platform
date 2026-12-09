@@ -1,0 +1,96 @@
+{
+  "description": "Test questions for document retrieval (M3-04). A question is answered at rank k if one of the first k results has a citation that contains one of its expected strings. Run with: uv run python -m retrieval.check_retrieval A question's note records any change made to it after a run.",
+  "questions": [
+    {
+      "id": "R01",
+      "question": "What does a TCODE value of 2 mean?",
+      "expected": [
+        "cup98dic.txt > TCODE"
+      ]
+    },
+    {
+      "id": "R02",
+      "question": "What does an RFA recency code of L mean?",
+      "expected": [
+        "cup98dic.txt > Note on the fields from ADATE_2"
+      ]
+    },
+    {
+      "id": "R03",
+      "question": "What does MAXRAMNT contain?",
+      "expected": [
+        "cup98dic.txt > MAXRAMNT"
+      ]
+    },
+    {
+      "id": "R04",
+      "question": "What are the possible values of SOLIH?",
+      "expected": [
+        "cup98dic.txt > SOLIH"
+      ]
+    },
+    {
+      "id": "R05",
+      "question": "Why does the project connect with pymssql rather than Microsoft's driver?",
+      "expected": [
+        "docs/decisions.md > D6:"
+      ]
+    },
+    {
+      "id": "R06",
+      "question": "Who confirms a new donor before it is added to the database?",
+      "expected": [
+        "docs/decisions.md > D7:",
+        "README.md > Agent > How it works"
+      ]
+    },
+    {
+      "id": "R07",
+      "question": "Why are PyTorch and LightGBM trained in separate processes?",
+      "expected": [
+        "docs/decisions.md > D10:"
+      ]
+    },
+    {
+      "id": "R08",
+      "question": "How is a date of birth recorded as 0 stored in the core schema?",
+      "expected": [
+        "docs/decisions.md > D2:",
+        "docs/decisions.md > D4:",
+        "docs/data_profile.md > Decisions carried forward"
+      ],
+      "note": "docs/data_profile.md > Decisions carried forward was added to the expected sources after the first run on 2026-12-08, because it states the answer: DOB = 0 is stored as NULL in the core schema (D2)."
+    },
+    {
+      "id": "R09",
+      "question": "What mailing cost is used to calculate net profit?",
+      "expected": [
+        "docs/decisions.md > D11:"
+      ]
+    },
+    {
+      "id": "R10",
+      "question": "How many records and fields does the learning file have?",
+      "expected": [
+        "README.md > Data",
+        "docs/data_profile.md > 1. Records, fields"
+      ]
+    },
+    {
+      "id": "R11",
+      "question": "Which field is the key for merging the validation targets into the validation file?",
+      "expected": [
+        "valtargt.readme",
+        "docs/data_profile.md > 5. Validation targets file",
+        "docs/data_profile.md > 2. Record key"
+      ]
+    },
+    {
+      "id": "R12",
+      "question": "Why is the recency part of rfa_2 not used as a model feature?",
+      "expected": [
+        "docs/decisions.md > D9:"
+      ]
+    }
+  ]
+}
