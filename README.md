@@ -180,6 +180,50 @@ Detailed issues are tracked on the repository's Milestones page.
 
 Results will be added in Milestone 4. The model will be evaluated with lift and calibration and compared against a baseline. The agent will be evaluated with SQL execution match, retrieval hit rate, tool selection accuracy, and a faithfulness rubric.
 
+## Application
+
+A Streamlit application gives access to the agent, the rankings, and the model results without the command line (`docs/decisions.md`, D15). It listens on `127.0.0.1` only, as set in `.streamlit/config.toml`, because it can add donors and has no login.
+
+### Start
+1. Rebuild the database and set up the agent as described in [Database](#database) and [Agent](#agent).
+2. Start the scoring API in one terminal, as described in [Scoring API](#scoring-api).
+3. In a second terminal, from the repository root, run:
+
+```bash
+uv run --env-file .env streamlit run app/app.py
+```
+
+The application opens at http://127.0.0.1:8501. It also starts without the scoring API: the Ask and Model results pages work, and the Rankings and Donor lookup pages say that the API is not running and give the command to start it. The sidebar shows whether the database and the scoring API are reachable.
+
+### Pages
+
+| Page | Shows |
+|---|---|
+| Ask | A conversation with the agent. Each answer can be expanded to show the SQL it ran, the documents it searched with their citations, and the scores it requested. A proposed donor is shown with Add donor and Cancel buttons. A possible duplicate must first be confirmed with a checkbox, and the question box stays disabled until the proposal is decided. |
+| Rankings | The donors of one sample with the highest scores, up to 1,000, with each donor's decile and whether the mailing rule of D11 would mail the donor, and a CSV download |
+| Donor lookup | One donor's score and main attributes, read from `mart.donor_profile` as `agent_reader` |
+| Model results | The selected model, the cross-validation and test-set reports with their charts, and the model card |
+
+Each browser session has its own conversation, which is written to `logs/agent.jsonl`, as on the command line.
+
+### Check
+```bash
+uv run --env-file .env python app/check_app.py
+```
+
+The check uses Streamlit's AppTest, without a browser. It runs the whole application once, and then each page on its own, both with the scoring API at its usual address and with no API. It never sends a question to the agent, so it makes no Claude API calls.
+
+## Continuous integration
+
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and on every pull request. The workflow needs no secrets, no database, and no Claude API key.
+
+| Job | Checks |
+|---|---|
+| Lock file and lint | `uv.lock` matches `pyproject.toml`, and `ruff check .` passes with the correctness rules set in `pyproject.toml` (syntax errors, undefined names, and unused imports and variables) |
+| Document retrieval | Downloads the two KDD Cup 1998 documentation files from the UCI KDD Archive and checks their SHA-256 hashes, builds the search index, and runs `retrieval.check_retrieval --fail-below 1.0`, which fails if any of the 12 test questions is not answered in the first five results |
+
+The checks that need SQL Server or the Claude API, listed under [Agent](#agent), [Scoring API](#scoring-api), and [Application](#application), are run locally.
+
 ## Limitations and responsible use
 
 - The data comes from a mailing campaign in the late 1990s, so findings do not describe current donors.
