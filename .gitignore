@@ -247,6 +247,7 @@ models/*.pkl
 models/optuna.db
 models/test_predictions_*.csv
 models/test_predictions_*.json
+models_backup*/
 *.faiss
 vector_index/
 
