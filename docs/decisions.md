@@ -99,5 +99,6 @@
 - Class imbalance: 5.08% of learning donors responded. For each model, Optuna chooses between no weighting and balanced class weights. Balanced weights inflate the predicted probabilities, so a model trained with them is calibrated before evaluation.
 - The graph neural network planned in M3-03 is dropped; the deep neural network is the project's neural model.
 - scikit-learn's histogram gradient boosting, chosen in D8, is dropped, because LightGBM and XGBoost cover gradient boosting.
-- LightGBM and XGBoost need Homebrew's OpenMP library on macOS (brew install libomp). scikit-learn and PyTorch bundle their own, so model/check_libraries.py checks that all four libraries train in one process.
+- LightGBM and XGBoost need Homebrew's OpenMP library on macOS (brew install libomp); scikit-learn and PyTorch bundle their own.
+- On macOS, PyTorch and LightGBM cannot share one Python process: with LightGBM loaded first, PyTorch hangs, and with PyTorch loaded first, LightGBM crashes. Each model is therefore trained in its own process, which loads only the libraries that model needs. model/check_libraries.py checks each combination in a separate process.
 - Versions: LightGBM 4.7.0, XGBoost 3.4.1, Optuna 5.1.0, and PyTorch 2.15.0, pinned in uv.lock.
