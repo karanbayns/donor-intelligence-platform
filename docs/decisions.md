@@ -76,6 +76,7 @@
 - Alternatives considered: LightGBM and XGBoost need Homebrew's OpenMP library on macOS, and a second copy of OpenMP loaded beside scikit-learn's can conflict with it. CatBoost is a larger package and less common in projects of this kind. LightGBM remains an option if the gradient boosting model underperforms. polars is faster than pandas, but scikit-learn works with pandas directly.
 - Loading a joblib file can run arbitrary code, so the scoring API loads only model files written by this project's training script. skops, a format that can be inspected before loading, was considered.
 - Each package has a wheel for Python 3.14 on Apple silicon, checked on PyPI on 2026-12-07. The installed versions are pinned in `uv.lock`.
+- Superseded in part by D10: the models and the tuning method changed in M3-01. `pandas`, `matplotlib`, and `joblib` remain in use.
 
 ## D9: Model features (M3-01)
 
