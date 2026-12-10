@@ -1,6 +1,6 @@
 # Model card: donor propensity model
 
-This card describes the propensity model of the Donor Intelligence Platform: what it is for, how it was built, how it was evaluated, and where it should not be used. Passages marked **[To be completed]** are filled in after the final search and the test evaluation.
+This card describes the propensity model of the Donor Intelligence Platform: what it is for, how it was built, how it was evaluated, and where it should not be used.
 
 ## 1. Model details
 
@@ -29,7 +29,7 @@ This card describes the propensity model of the Donor Intelligence Platform: wha
 
 - **Source:** the KDD Cup 1998 dataset from the UCI Machine Learning Repository (`DATA.md`).
 - **Training:** the learning sample, 95,412 donors, of whom 4,843 (5.08%) responded to the 97NK mailing. It was used for training, tuning, and model selection.
-- **Test:** the validation sample, 96,367 donors, with targets from `valtargt.txt`. It was used once, after the model was selected, to report results.
+- **Test:** the validation sample, 96,367 donors, with targets from `valtargt.txt`. It was used only after the model was selected, to report results: once in the first run, and once more for the three models refitted after the defect in D16 was found.
 - **Features:** 67 features from `mart.donor_profile` and `mart.donor_rfa_asof`: 35 numeric, 7 flags, and 25 categorical (D9; each is described in `docs/model_features.md`).
 - **Leakage rules:** the history features use only promotions with field suffix 3 or higher, because the 97NK mailing (suffix 2) defined the targets, and only gifts dated before each donor's 97NK mailing month (`docs/data_profile.md`, section 7). `model/check_features.py` checks that every date feature falls before that month.
 - **Not used:** the census and lifestyle columns (`core.donor_neighbourhood` and `core.donor_lifestyle`), which are not in the mart; ZIP codes; RAMNTALL, NGIFTALL, CARDGIFT, and AVGGIFT, because it is not known whether they include the 97NK gift; and NUMPROM and CARDPROM, because their period is not defined (`sql/mart/01_views.sql`).
@@ -37,7 +37,7 @@ This card describes the propensity model of the Donor Intelligence Platform: wha
 ## 5. Training procedure
 
 - Each model is tuned by Optuna (TPE sampler, seed 1998) to maximize the mean ROC AUC over the same five stratified folds of the learning sample (`models/learning_folds.csv`). Trials clearly worse than the median after their first folds are stopped early.
-- LightGBM, XGBoost, and the neural network stop adding trees or epochs when the ROC AUC on a held-back 10% of their training data stops improving.
+- In cross-validation and tuning, LightGBM, XGBoost, and the neural network stop adding trees or epochs when the ROC AUC on a held-back 10% of their training data stops improving; the final models use the median of the fold models' sizes (D16).
 - For every model, Optuna chooses between no class weighting and balanced class weights; a model trained with balanced weights is calibrated (D10).
 - Each selected configuration is refitted on all learning donors.
 - **First search** (cross-validated ROC AUC): logistic regression 0.6248, LightGBM 0.6192, XGBoost 0.6288, and the deep neural network 0.6266. Four settings were chosen at or near the edge of their ranges, so the ranges were widened and the three affected models were tuned again (D13).
@@ -47,7 +47,7 @@ This card describes the propensity model of the Donor Intelligence Platform: wha
 
 ## 6. Metrics
 
-Every model is evaluated once on the test set (D11), with ROC AUC, average precision, top-decile lift, a lift chart by decile, a calibration curve with the Brier score, and net mailing profit. Net mailing profit follows the original KDD Cup 1998 task: each mailing costs $0.68, a donor is mailed when the predicted probability times the average gift of learning-sample responders ($15.62) is at least $0.68, and the profit is the actual gifts of the mailed donors minus the cost of mailing them. ROC AUC and net profit are reported with 95% bootstrap intervals, and each model's difference from the baseline with paired intervals.
+Every model version is evaluated once on the test set (D11), with ROC AUC, average precision, top-decile lift, a lift chart by decile, a calibration curve with the Brier score, and net mailing profit. Net mailing profit follows the original KDD Cup 1998 task: each mailing costs $0.68, a donor is mailed when the predicted probability times the average gift of learning-sample responders ($15.62) is at least $0.68, and the profit is the actual gifts of the mailed donors minus the cost of mailing them. ROC AUC and net profit are reported with 95% bootstrap intervals, and each model's difference from the baseline with paired intervals.
 
 ## 7. Evaluation results
 

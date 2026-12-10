@@ -28,7 +28,7 @@ The system is designed around five components.
 - **Data layer.** Public files are loaded into SQL Server and organized into staging, core, and mart schemas using T-SQL. One command rebuilds every layer and checks the result.
 - **AI agent.** An agent built on the Anthropic Claude API answers questions in plain language by writing SQL queries against the mart views. It connects through a read-only login, so its queries cannot change data. It can also add a new donor: it fills in typed fields, a person confirms a preview, and a stored procedure inserts the record. It answers questions about the project documentation and the data dictionary by searching them, and cites the file and section of each passage it uses. It also gives donors' propensity scores, by calling the scoring API.
 - **Propensity model.** Models trained on features from the mart rank donors by likelihood to respond: logistic regression as the baseline, compared with LightGBM, XGBoost, and a deep neural network, each tuned with Optuna. The model with the highest cross-validated ROC AUC is served through a scoring API (`docs/decisions.md`, D13 and D14).
-- **Evaluation.** A fixed set of test questions measures the agent, and the results are reported in this README.
+- **Evaluation.** The models are evaluated once on held-out test data against a baseline, and the agent on a fixed set of test questions; the results are reported in this README.
 - **Interface.** A Streamlit application with four pages: Ask, Rankings, Donor lookup, and Model results (`docs/decisions.md`, D15).
 
 ## Data
@@ -224,7 +224,41 @@ Detailed issues are tracked on the repository's Milestones page.
 
 ## Evaluation results
 
-Results will be added in Milestone 4. The model will be evaluated with lift and calibration and compared against a baseline. The agent will be evaluated with SQL execution match, retrieval hit rate, tool selection accuracy, and a faithfulness rubric.
+### Propensity model
+
+The four models were evaluated once on the test set: the KDD Cup 1998 validation sample, 96,367 donors, of whom 4,873 (5.06%) responded to the 97NK mailing. The full results, with the charts and the results by segment, are in `docs/model_evaluation.md` and `docs/model_card.md`.
+
+| Model | ROC AUC (95% interval) | Top-decile lift | Donors mailed | Net profit (95% interval) |
+|---|---|---|---|---|
+| Logistic regression (baseline) | 0.6305 (0.6218 to 0.6379) | 2.07 | 50,641 | $8,603 ($6,833 to $10,257) |
+| LightGBM | 0.6277 (0.6193 to 0.6355) | 2.06 | 57,529 | $9,266 ($7,241 to $11,261) |
+| **XGBoost (selected)** | **0.6304 (0.6224 to 0.6377)** | **2.12** | **52,340** | **$8,431 ($6,526 to $10,180)** |
+| Deep neural network | 0.6322 (0.6240 to 0.6401) | 2.11 | 50,539 | $7,828 ($6,099 to $9,426) |
+| Mailing every donor | | | 96,367 | $10,560 |
+
+- XGBoost was selected before the test set was scored, by the highest cross-validated ROC AUC (0.6285; `docs/decisions.md`, D13).
+- The four models perform alike: no model's ROC AUC differs from the baseline's, because every paired interval of the difference includes 0.
+- No model's net profit exceeds that of mailing every donor, because the mailing rule uses one average gift for every donor. A two-stage model that also predicts the gift amount is the main recommended improvement.
+- The selected model is well calibrated: its predicted response rate is within 0.65 percentage points of the actual rate in every gender, age, and state segment.
+- A defect in the first final refit, a 4-tree XGBoost model, was found on the test set and corrected without changing the selection (D16). The first results are kept in `docs/model_evaluation_first_run.md`.
+
+### Agent
+
+The agent was evaluated on 22 questions that use all five of its tools, each asked once in a new session, against the selected model served by the scoring API. The questions are in `eval/m4_questions.json`, and the results in `docs/agent_eval_m4.md`.
+
+| Measure | Result |
+|---|---|
+| Questions passed | 22 of 22 |
+| SQL execution match (10 questions) | 10 of 10 |
+| Retrieval hit rate (5 questions) | 5 of 5 |
+| Tool selection accuracy (22 questions) | 22 of 22 |
+| Faithfulness: answers rated fully supported | 22 of 22 |
+
+Limits of these results:
+- Each question was asked once, so the results show no failures on this set, not that the agent never fails.
+- The faithfulness ratings were given by the developer of the agent; an independent reviewer would be a stronger test.
+- The four document questions reuse questions from the retrieval test set (`eval/retrieval_questions.json`), so they do not test retrieval independently.
+- The automatic number check flagged 14 of the 22 answers. The agent keeps only the citations of the passages it reads, not their text, so numbers taken from documents are always flagged. Every flagged answer was reviewed, and all were rated fully supported.
 
 ## Limitations and responsible use
 
@@ -232,7 +266,7 @@ Results will be added in Milestone 4. The model will be evaluated with lift and 
 - No real donor data is used. The model is a demonstration and is not intended for decisions about real individuals.
 - A rebuild replaces all staging and core data, including any donors added through the agent.
 - Donors added through the agent must be fictional. Names are not stored, but a birth date, ZIP code, and gender together can identify a real person.
-- A model card and a check of model performance across segments are planned and will be linked here.
+- The model card, with the results by segment and the model's limits, is in `docs/model_card.md`.
 
 ## AI-assisted development
 
