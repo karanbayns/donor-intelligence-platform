@@ -20,7 +20,9 @@ scoring API through agent.scoring_tool.ScoringClient, so no model library is loa
 as set in .streamlit/config.toml, because it can add donors and has no login.
 
 The look (light and dark themes, burgundy accent, sans-serif font) is set in
-.streamlit/config.toml; viewers choose light or dark in the settings menu.
+.streamlit/config.toml; viewers choose light or dark in the settings menu. If
+app/assets/uci_ml_repository_logo.svg exists, it is shown as the logo at the top of the
+sidebar, linked to the dataset's DOI; without it, the application runs as before.
 
 The navigation runs only when Streamlit starts this file, so that app/check_app.py can load
 the file and run each page function on its own.
@@ -44,6 +46,7 @@ from agent.scoring_tool import START_COMMAND, ScoringClient, ScoringUnavailable 
 
 DOCS = REPO_ROOT / "docs"
 DATA_DOI = "https://doi.org/10.24432/C5401H"  # the dataset citation in README.md
+LOGO = REPO_ROOT / "app" / "assets" / "uci_ml_repository_logo.svg"  # optional
 # Shown while a conversation is empty; clicking one asks it as if typed. The first three
 # use SQL and the last uses document search; none needs the scoring API.
 EXAMPLE_QUESTIONS = (
@@ -352,6 +355,8 @@ PAGES = {"ask_page": "Ask", "rankings_page": "Rankings", "donor_page": "Donor lo
 
 def main() -> None:
     st.set_page_config(page_title="Donor Intelligence Platform", layout="wide")
+    if LOGO.exists():
+        st.logo(str(LOGO), size="large", link=DATA_DOI)
     navigation = st.navigation([st.Page(ask_page, title="Ask", icon=":material/chat:", default=True),
                                 st.Page(rankings_page, title="Rankings", icon=":material/leaderboard:"),
                                 st.Page(donor_page, title="Donor lookup", icon=":material/person_search:"),
