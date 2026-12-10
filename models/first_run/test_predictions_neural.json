@@ -1,0 +1,8 @@
+{
+  "model": "neural",
+  "model_version": "20261209T2126Z",
+  "model_sha256": "e3c2f5a6bf4201423258ba6a12b4952f583e9bdde1225ed4aee62b520cc3e1ee",
+  "scored_at": "2026-12-09T21:27:13+00:00",
+  "test_donors": 96367,
+  "calibrated": true
+}
