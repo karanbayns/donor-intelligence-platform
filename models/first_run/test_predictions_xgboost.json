@@ -1,8 +1,0 @@
-{
-  "model": "xgboost",
-  "model_version": "20261209T2046Z",
-  "model_sha256": "3ae65556e6e756a5e3cdea576e22319ed20b5e0ac3fdd6a6032fb0255003cc9c",
-  "scored_at": "2026-12-09T21:27:05+00:00",
-  "test_donors": 96367,
-  "calibrated": true
-}

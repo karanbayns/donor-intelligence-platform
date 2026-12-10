@@ -1,8 +1,0 @@
-{
-  "model": "lightgbm",
-  "model_version": "20261209T0706Z",
-  "model_sha256": "281b8e10b7831fa50b95c4d1d14bb58b54b0229e2be96862695c60b90510ccaf",
-  "scored_at": "2026-12-09T21:26:57+00:00",
-  "test_donors": 96367,
-  "calibrated": false
-}
