@@ -339,7 +339,8 @@ def results_page() -> None:
 def sidebar() -> None:
     with st.sidebar:
         st.markdown("**Donor Intelligence Platform**")
-        st.caption("A demonstration on public data, not for decisions about real people.")
+        st.caption("This application is a demonstration built on public data and is not intended to inform "
+                   "decisions about people.")
         st.caption(f"Data: KDD Cup 1998, UCI Machine Learning Repository ([doi.org/10.24432/C5401H]({DATA_DOI}))")
         reachable, message = database_status()
         (st.success if reachable else st.error)(message)
