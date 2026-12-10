@@ -23,8 +23,14 @@ a validation donor appears. For each model:
    precision, top-decile lift, and the Brier score per fold. If the best settings use
    balanced class weights, fit a sigmoid calibration on the out-of-fold scores.
 5. Refit on all learning donors, and save the model to models/propensity_<model>.joblib
-   with its metadata in models/propensity_<model>.json.
+   with its metadata in models/propensity_<model>.json. LightGBM, XGBoost, and the neural
+   network are refitted with a fixed size, the median number of trees or epochs chosen by
+   early stopping in the five fold models, so that the final model is sized like the
+   evaluated ones (docs/decisions.md, D16).
 6. Rewrite docs/model_cv.md from the metadata of every model trained so far.
+
+With --refit-only, step 3 is skipped: the study's best settings are reused as they are,
+and steps 4 to 6 are run again.
 
 Prints progress and summary figures only, never donor records.
 """
@@ -121,11 +127,21 @@ def assign_folds(target: pd.Series) -> np.ndarray:
     return folds.to_numpy()
 
 
-def out_of_fold(kind: str, settings: dict, features, target, folds, trial=None) -> np.ndarray:
+def fitted_size(pipeline) -> int | None:
+    """The number of trees or epochs that a fitted pipeline's model used, if it has one."""
+    model = pipeline.named_steps["model"]
+    for name in ("trees_", "epochs_"):
+        if hasattr(model, name):
+            return int(getattr(model, name))
+    return None
+
+
+def out_of_fold(kind: str, settings: dict, features, target, folds, trial=None, sizes=None) -> np.ndarray:
     """Score every donor with a model trained on the other folds.
 
     With a trial, reports the running mean ROC AUC after each fold, and stops the trial if
-    Optuna's pruner judges it clearly worse than the others.
+    Optuna's pruner judges it clearly worse than the others. With a list as sizes, appends
+    each fold model's number of trees or epochs to it.
     """
     scores = np.full(len(target), np.nan)
     aucs = []
@@ -134,6 +150,8 @@ def out_of_fold(kind: str, settings: dict, features, target, folds, trial=None) 
         pipeline = clone(build_pipeline(kind, settings))
         pipeline.fit(features[train], target[train])
         scores[held_out] = pipeline.predict_proba(features[held_out])[:, 1]
+        if sizes is not None:
+            sizes.append(fitted_size(pipeline))
         aucs.append(roc_auc_score(target[held_out], scores[held_out]))
         if trial is not None:
             trial.report(float(np.mean(aucs)), step=fold)
@@ -178,7 +196,7 @@ def tune(kind: str, features, target, folds, trials: int, minutes: float) -> opt
     return study
 
 
-def train_one(kind: str, trials: int, minutes: float) -> None:
+def train_one(kind: str, trials: int, minutes: float, refit_only: bool = False) -> None:
     started = time.perf_counter()
     features, target_series = load_learning()
     target = target_series.to_numpy()
@@ -186,7 +204,7 @@ def train_one(kind: str, trials: int, minutes: float) -> None:
           f"({target.mean():.2%}). Features: {features.shape[1]}.", flush=True)
     folds = assign_folds(target_series)
 
-    study = tune(kind, features, target, folds, trials, minutes)
+    study = tune(kind, features, target, folds, 0 if refit_only else trials, minutes)
     complete = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
     if not complete:
         sys.exit(f"Stopping: no trial of {kind} completed.")
@@ -196,7 +214,8 @@ def train_one(kind: str, trials: int, minutes: float) -> None:
         settings["subsample_freq"] = 1
 
     print("Scoring the learning donors out of fold with the best settings.", flush=True)
-    scores = out_of_fold(kind, settings, features, target, folds)
+    fold_sizes: list = []
+    scores = out_of_fold(kind, settings, features, target, folds, sizes=fold_sizes)
     calibration = None
     if settings["balanced"]:
         slope, intercept = PlattCalibrated.fit_calibration(scores, target)
@@ -214,16 +233,20 @@ def train_one(kind: str, trials: int, minutes: float) -> None:
     summary = {key: {"mean": float(np.mean([f[key] for f in per_fold])),
                      "std": float(np.std([f[key] for f in per_fold]))} for key in per_fold[0]}
 
+    detail = {}
+    refit_size = None
+    if fold_sizes[0] is not None:
+        refit_size = int(round(float(np.median(fold_sizes))))
+        unit = "epochs" if kind == "neural" else "trees"
+        detail[unit] = refit_size
+        detail[f"fold_{unit}"] = [int(size) for size in fold_sizes]
+        print(f"Fold models chose {fold_sizes} {unit}; refitting with the median, {refit_size}.", flush=True)
     print("Refitting on all learning donors.", flush=True)
-    final = clone(build_pipeline(kind, settings)).fit(features, target)
-    fitted = final.named_steps["model"]
+    final = clone(build_pipeline(kind, settings, fixed_size=refit_size)).fit(features, target)
+    if refit_size is not None and fitted_size(final) != refit_size:
+        sys.exit(f"Stopping: the refitted model has {fitted_size(final)} trees or epochs, not {refit_size}.")
     if calibration:
         final = PlattCalibrated(model=final, slope=calibration["slope"], intercept=calibration["intercept"])
-    detail = {}
-    if hasattr(fitted, "trees_"):
-        detail["trees"] = fitted.trees_
-    if hasattr(fitted, "epochs_"):
-        detail["epochs"] = fitted.epochs_
     save(kind, final, settings, detail, calibration, summary, study, target, time.perf_counter() - started)
     print(f"{LABELS[kind]}: ROC AUC {summary['roc_auc']['mean']:.4f} (spread "
           f"{summary['roc_auc']['std']:.4f}); settings {settings}", flush=True)
@@ -324,7 +347,10 @@ def write_report() -> None:
     for record in records:
         shown = ", ".join(f"{key} = {value:.4g}" if isinstance(value, float) else f"{key} = {value}"
                           for key, value in record["settings"].items())
-        fitted = ", ".join(f"{key} = {value}" for key, value in record["fitted"].items())
+        fitted = ", ".join(
+            f"{key} = {value:,}" + (f" (median of the folds: {', '.join(f'{v:,}' for v in record['fitted']['fold_' + key])})"
+                                    if "fold_" + key in record["fitted"] else "")
+            for key, value in record["fitted"].items() if not key.startswith("fold_"))
         lines.append(f"- **{record['description']}**: {shown}" + (f"; {fitted}" if fitted else "")
                      + f". Search space version {record['optuna'].get('search_version', 1)}; "
                      f"training time {record['seconds'] / 60:.1f} minutes.")
@@ -337,9 +363,12 @@ def main() -> int:
     parser.add_argument("--trials", type=int, help="override the number of trials")
     parser.add_argument("--minutes", type=float, default=TIME_LIMIT_MINUTES,
                         help=f"time limit per model (default {TIME_LIMIT_MINUTES})")
+    parser.add_argument("--refit-only", action="store_true",
+                        help="skip tuning: reuse the study's best settings, then cross-validate and refit")
     arguments = parser.parse_args()
     if arguments.model != "all":
-        train_one(arguments.model, arguments.trials or TRIALS[arguments.model], arguments.minutes)
+        train_one(arguments.model, arguments.trials or TRIALS[arguments.model], arguments.minutes,
+                  arguments.refit_only)
         return 0
     # Each model in its own process, so PyTorch and LightGBM never share one (D10).
     failed = []
@@ -347,6 +376,8 @@ def main() -> int:
         command = [sys.executable, "-m", "model.train", "--model", kind, "--minutes", str(arguments.minutes)]
         if arguments.trials:
             command += ["--trials", str(arguments.trials)]
+        if arguments.refit_only:
+            command.append("--refit-only")
         print(f"=== {LABELS[kind]}", flush=True)
         if subprocess.run(command).returncode != 0:
             failed.append(kind)

@@ -1,0 +1,13 @@
+{
+  "model": "xgboost",
+  "version": "20261210T0049Z",
+  "rule": "highest mean cross-validated ROC AUC (docs/decisions.md, D13)",
+  "cross_validated_roc_auc": 0.6284585374674927,
+  "models_compared": {
+    "logistic": "20261209T0614Z",
+    "lightgbm": "20261210T0052Z",
+    "xgboost": "20261210T0049Z",
+    "neural": "20261210T0052Z"
+  },
+  "selected_at": "2026-12-10T00:52:33+00:00"
+}

@@ -31,7 +31,7 @@ PATIENCE = 6
 
 class NeuralNetworkClassifier(BaseEstimator, ClassifierMixin):
     def __init__(self, hidden_layers=2, width=64, dropout=0.2, learning_rate=1e-3,
-                 weight_decay=1e-5, balanced=False, random_state=0):
+                 weight_decay=1e-5, balanced=False, random_state=0, fixed_epochs=None):
         self.hidden_layers = hidden_layers
         self.width = width
         self.dropout = dropout
@@ -39,6 +39,7 @@ class NeuralNetworkClassifier(BaseEstimator, ClassifierMixin):
         self.weight_decay = weight_decay
         self.balanced = balanced
         self.random_state = random_state
+        self.fixed_epochs = fixed_epochs  # if set: that many epochs on all the data, no early stopping (D16)
 
     def _network(self, inputs: int) -> torch.nn.Module:
         layers, size = [], inputs
@@ -51,9 +52,14 @@ class NeuralNetworkClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, features, target):
         features = np.asarray(features, dtype="float32")
         target = np.asarray(target)
-        train_x, stop_x, train_y, stop_y = train_test_split(
-            features, target, test_size=EARLY_STOPPING_FRACTION, stratify=target,
-            random_state=self.random_state)
+        if self.fixed_epochs is not None and int(self.fixed_epochs) < 1:
+            raise ValueError(f"fixed_epochs must be at least 1, not {self.fixed_epochs}")
+        if self.fixed_epochs is not None:
+            train_x, train_y, stop_x, stop_y = features, target, None, None
+        else:
+            train_x, stop_x, train_y, stop_y = train_test_split(
+                features, target, test_size=EARLY_STOPPING_FRACTION, stratify=target,
+                random_state=self.random_state)
         torch.manual_seed(self.random_state)
         generator = torch.Generator().manual_seed(self.random_state)
 
@@ -67,7 +73,8 @@ class NeuralNetworkClassifier(BaseEstimator, ClassifierMixin):
 
         best_auc, best_state, epochs_without_gain = -1.0, None, 0
         self.epochs_ = 0
-        for epoch in range(1, MAX_EPOCHS + 1):
+        epochs = int(self.fixed_epochs) if self.fixed_epochs is not None else MAX_EPOCHS
+        for epoch in range(1, epochs + 1):
             self.network_.train()
             order = torch.randperm(len(inputs), generator=generator)
             for start in range(0, len(order), BATCH_SIZE):
@@ -76,6 +83,9 @@ class NeuralNetworkClassifier(BaseEstimator, ClassifierMixin):
                 loss = loss_function(self.network_(inputs[batch]).squeeze(1), labels[batch])
                 loss.backward()
                 optimizer.step()
+            if self.fixed_epochs is not None:
+                self.epochs_ = epoch
+                continue
             auc = roc_auc_score(stop_y, self._scores(stop_x))
             if auc > best_auc:
                 best_auc, epochs_without_gain, self.epochs_ = auc, 0, epoch
@@ -84,9 +94,10 @@ class NeuralNetworkClassifier(BaseEstimator, ClassifierMixin):
                 epochs_without_gain += 1
                 if epochs_without_gain >= PATIENCE:
                     break
-        self.network_.load_state_dict(best_state)
+        if best_state is not None:
+            self.network_.load_state_dict(best_state)
         self.network_.eval()
-        self.stopping_auc_ = best_auc
+        self.stopping_auc_ = best_auc if self.fixed_epochs is None else None
         self.classes_ = np.array([0, 1])
         return self
 

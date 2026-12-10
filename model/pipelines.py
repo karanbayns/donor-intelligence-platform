@@ -137,24 +137,34 @@ def encoded_input(dense: bool) -> ColumnTransformer:
 class EarlyStoppedBoosting(BaseEstimator, ClassifierMixin):
     """LightGBM or XGBoost, with early stopping on a stratified share of the training data.
 
-    fit() holds back EARLY_STOPPING_FRACTION of the data it is given, trains up to MAX_TREES
-    trees on the rest, and stops when the held-back ROC AUC has not improved for
-    EARLY_STOPPING_ROUNDS trees. The same procedure is used in every fold and for the final
-    model, so the final model is built exactly as the evaluated ones were.
+    Without fixed_trees, fit() holds back EARLY_STOPPING_FRACTION of the data it is given,
+    trains up to MAX_TREES trees on the rest, and stops when the held-back ROC AUC has not
+    improved for EARLY_STOPPING_ROUNDS trees. This is how every fold model and every tuning
+    trial is fitted.
+
+    With fixed_trees, fit() trains exactly that many trees on all the data it is given, with
+    no held-back split. model/train.py fits the final model this way, with the median number
+    of trees chosen by the five fold models, so that the final model is sized like the models
+    whose out-of-fold scores were evaluated and calibrated, rather than by one random split
+    (docs/decisions.md, D16).
     """
 
-    def __init__(self, library="lightgbm", settings=None, balanced=False, random_state=RANDOM_SEED):
+    def __init__(self, library="lightgbm", settings=None, balanced=False, random_state=RANDOM_SEED,
+                 fixed_trees=None):
         self.library = library
         self.settings = settings
         self.balanced = balanced
         self.random_state = random_state
+        self.fixed_trees = fixed_trees
 
     def fit(self, features: pd.DataFrame, target):
         target = np.asarray(target)
+        settings = dict(self.settings or {})
+        if self.fixed_trees is not None:
+            return self._fit_fixed(features, target, settings, int(self.fixed_trees))
         train_x, stop_x, train_y, stop_y = train_test_split(
             features, target, test_size=EARLY_STOPPING_FRACTION, stratify=target,
             random_state=self.random_state)
-        settings = dict(self.settings or {})
         if self.library == "lightgbm":
             import lightgbm
             self.model_ = lightgbm.LGBMClassifier(
@@ -174,6 +184,27 @@ class EarlyStoppedBoosting(BaseEstimator, ClassifierMixin):
             self.trees_ = int(self.model_.best_iteration) + 1
         else:
             raise ValueError(f"unknown library {self.library}")
+        self.classes_ = self.model_.classes_
+        return self
+
+    def _fit_fixed(self, features: pd.DataFrame, target, settings: dict, trees: int):
+        if trees < 1:
+            raise ValueError(f"fixed_trees must be at least 1, not {trees}")
+        if self.library == "lightgbm":
+            import lightgbm
+            self.model_ = lightgbm.LGBMClassifier(
+                n_estimators=trees, random_state=self.random_state, n_jobs=-1, verbose=-1,
+                class_weight="balanced" if self.balanced else None, **settings)
+        elif self.library == "xgboost":
+            import xgboost
+            self.model_ = xgboost.XGBClassifier(
+                n_estimators=trees, tree_method="hist", enable_categorical=True,
+                random_state=self.random_state, n_jobs=-1,
+                scale_pos_weight=responder_weight(target) if self.balanced else 1.0, **settings)
+        else:
+            raise ValueError(f"unknown library {self.library}")
+        self.model_.fit(features, target)
+        self.trees_ = trees
         self.classes_ = self.model_.classes_
         return self
 
@@ -256,20 +287,28 @@ def suggest_settings(kind: str, trial) -> dict:
     return settings
 
 
-def build_pipeline(kind: str, settings: dict) -> Pipeline:
-    """The unfitted pipeline of the given model, with the given settings."""
+def build_pipeline(kind: str, settings: dict, fixed_size: int | None = None) -> Pipeline:
+    """The unfitted pipeline of the given model, with the given settings.
+
+    fixed_size, if given, is the number of trees (LightGBM, XGBoost) or epochs (neural
+    network) to train on all the data, without early stopping; logistic regression has no
+    such size, so it must be None there.
+    """
     settings = dict(settings)
     balanced = settings.pop("balanced")
     if kind == "logistic":
+        if fixed_size is not None:
+            raise ValueError("logistic regression has no number of trees or epochs to fix")
         model = LogisticRegression(C=settings["C"], class_weight="balanced" if balanced else None,
                                    max_iter=5000)
         return Pipeline([("prepare", encoded_input(dense=False)), ("model", model)])
     if kind in ("lightgbm", "xgboost"):
         return Pipeline([("prepare", RareCategoryGrouper()),
-                         ("model", EarlyStoppedBoosting(library=kind, settings=settings, balanced=balanced))])
+                         ("model", EarlyStoppedBoosting(library=kind, settings=settings, balanced=balanced,
+                                                       fixed_trees=fixed_size))])
     if kind == "neural":
         from model.neural import NeuralNetworkClassifier  # imports PyTorch
         return Pipeline([("prepare", encoded_input(dense=True)),
                          ("model", NeuralNetworkClassifier(balanced=balanced, random_state=RANDOM_SEED,
-                                                           **settings))])
+                                                           fixed_epochs=fixed_size, **settings))])
     raise ValueError(f"unknown model {kind}")
