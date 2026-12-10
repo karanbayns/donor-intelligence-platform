@@ -298,8 +298,8 @@ def results_page() -> None:
     if selection_path.exists():
         selection = json.loads(selection_path.read_text(encoding="utf-8"))
         st.markdown(f"**Selected model:** {selection['model']}, version {selection['version']}, "
-                    f"chosen by the {selection['rule']}; cross-validated ROC AUC "
-                    f"{selection['cross_validated_roc_auc']:.4f}.")
+                    f"chosen by the highest mean cross-validated ROC AUC "
+                    f"({selection['cross_validated_roc_auc']:.4f}).")
     else:
         st.info("No model has been selected yet: train all four models with model/train.py.")
     health = api_health()
