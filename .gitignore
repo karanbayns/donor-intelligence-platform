@@ -259,7 +259,8 @@ vector_index/
 # Editors and OS
 .vscode/
 .idea/
-.DS_Store
+*.DS_Store
+*.Rhistory
 !docs/mart_columns.csv
 logs/
 
