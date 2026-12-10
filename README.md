@@ -270,7 +270,7 @@ Limits of these results:
 
 ## AI-assisted development
 
-[To be completed: state accurately which AI-assisted development tools, if any, were used and for what.]
+Claude Code, Anthropic's AI coding assistant, was used during the development of this project.
 
 ## Licence
 
