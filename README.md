@@ -167,19 +167,21 @@ The application opens at http://127.0.0.1:8501. It also starts without the scori
 
 | Page | Shows |
 |---|---|
-| Ask | A conversation with the agent. Each answer can be expanded to show the SQL it ran, the documents it searched with their citations, and the scores it requested. A proposed donor is shown with Add donor and Cancel buttons. A possible duplicate must first be confirmed with a checkbox, and the question box stays disabled until the proposal is decided. |
+| Ask | A conversation with the agent. Each answer can be expanded to show the SQL it ran, the documents it searched with their citations, and the scores it requested. Each passage found by a document search has a thumbs up and a thumbs down, to rate whether it is relevant to the search (`docs/decisions.md`, D17). A proposed donor is shown with Add donor and Cancel buttons. A possible duplicate must first be confirmed with a checkbox, and the question box stays disabled until the proposal is decided. |
 | Rankings | The donors of one sample with the highest scores, up to 1,000, with each donor's decile and whether the mailing rule of D11 would mail the donor, and a CSV download |
 | Donor lookup | One donor's score and main attributes, read from `mart.donor_profile` as `agent_reader` |
 | Model results | The selected model, the cross-validation and test-set reports with their charts, and the model card |
 
 Each browser session has its own conversation, which is written to `logs/agent.jsonl`, as on the command line.
 
+Passage ratings are saved to `logs/retrieval_feedback.csv`, which is not committed, for an offline calculation of precision@k. Each rating, change, or removal adds one row, with the session ID and question number used in `logs/agent.jsonl`, the search query, the passage's rank and citation, and the rating: 1 for relevant, 0 for not relevant, and empty when the rating was removed. For each passage, the latest row counts. Passage texts and answers are not saved.
+
 ### Check
 ```bash
 uv run --env-file .env python app/check_app.py
 ```
 
-The check uses Streamlit's AppTest, without a browser. It runs the whole application once, and then each page on its own, both with the scoring API at its usual address and with no API. It never sends a question to the agent, so it makes no Claude API calls.
+The check uses Streamlit's AppTest, without a browser. It runs the whole application once, and then each page on its own, both with the scoring API at its usual address and with no API. It never sends a question to the agent, so it makes no Claude API calls. It also rates a passage on a prepared conversation and checks that exactly one row is written, to a temporary file rather than `logs/retrieval_feedback.csv`.
 
 ## Continuous integration
 

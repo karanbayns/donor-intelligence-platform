@@ -7,7 +7,8 @@ Run from the repository root, with the database and the scoring API running:
 Four pages, each a function in this file:
 
 - Ask: a conversation with the agent, with the SQL, documents, and scores behind each
-  answer, and Add donor and Cancel buttons for a proposed donor.
+  answer, a thumbs up or down for each passage found, and Add donor and Cancel buttons
+  for a proposed donor.
 - Rankings: the donors of one sample with the highest scores, from the scoring API.
 - Donor lookup: one donor's score and main attributes.
 - Model results: the selected model, the cross-validation and test results, the charts,
@@ -24,12 +25,26 @@ The look (light and dark themes, burgundy accent, sans-serif font) is set in
 app/assets/uci_ml_repository_logo.svg exists, it is shown as the logo at the top of the
 sidebar, linked to the dataset's DOI; without it, the application runs as before.
 
+On the Ask page, each passage returned by a document search can be rated relevant or not
+relevant with a thumbs up or down (docs/decisions.md, D17). Each rating, and each change
+or removal of one, appends one row to logs/retrieval_feedback.csv, which is ignored by
+git, for an offline calculation of precision@k. A row holds the session ID and question
+number of the agent's log (logs/agent.jsonl), the search number within the answer, the
+search query, the passage's rank and citation, and the rating: 1 for relevant, 0 for not
+relevant, and empty when the rating was removed. For each session, question, search, and
+rank, the latest row is the one that counts. Passage texts and answers are not saved. The
+environment variable RETRIEVAL_FEEDBACK_PATH sets another file, which app/check_app.py
+uses to test the rating without changing the real file.
+
 The navigation runs only when Streamlit starts this file, so that app/check_app.py can load
 the file and run each page function on its own.
 """
 
+import csv
 import json
+import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Streamlit puts only this file's folder on the import path; the repository root is added
@@ -56,6 +71,9 @@ EXAMPLE_QUESTIONS = (
     "What does the RFA code mean, according to the data dictionary?",
 )
 MODELS = REPO_ROOT / "models"
+FEEDBACK_PATH = Path(os.environ.get("RETRIEVAL_FEEDBACK_PATH", REPO_ROOT / "logs" / "retrieval_feedback.csv"))
+FEEDBACK_COLUMNS = ("time", "session_id", "question_number", "search_number", "search_query", "rank",
+                    "citation", "rating")
 PROFILE_COLUMNS = {"sample": "Sample", "state": "State", "gender": "Gender", "age": "Age",
                    "homeownr": "Home owner", "income": "Income category", "first_gift_date": "First gift",
                    "last_gift_date": "Most recent gift", "last_gift_amount": "Most recent gift amount ($)",
@@ -99,9 +117,40 @@ def markdown_without_images(path: Path) -> str:
                      if not line.lstrip().startswith("!["))
 
 
+def save_rating(widget_key: str, row: dict) -> None:
+    """Append one passage rating to the feedback file; called when a thumbs widget changes (D17)."""
+    rating = st.session_state.get(widget_key)  # 1 thumbs up, 0 thumbs down, None removed
+    record = {"time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **row,
+              "rating": "" if rating is None else int(rating)}
+    FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    write_header = not FEEDBACK_PATH.exists() or FEEDBACK_PATH.stat().st_size == 0
+    with FEEDBACK_PATH.open("a", newline="", encoding="utf-8") as feedback_file:
+        writer = csv.DictWriter(feedback_file, fieldnames=FEEDBACK_COLUMNS)
+        if write_header:
+            writer.writeheader()
+        writer.writerow(record)
+
+
 # Ask.
 
-def show_details(answer) -> None:
+def show_citations(search, search_number: int, turn: dict | None) -> None:
+    """The passages of one search in rank order, each with a thumbs widget when the turn can be rated."""
+    rateable = turn is not None and "session_id" in turn and "question_number" in turn
+    for rank, citation in enumerate(search.citations, start=1):
+        if not rateable:
+            st.markdown(f"- `{citation}`")
+            continue
+        text, rating = st.columns([6, 1], vertical_alignment="center")
+        text.markdown(f"{rank}. `{citation}`")
+        widget_key = f"rating_{turn['session_id']}_{turn['question_number']}_{search_number}_{rank}"
+        row = {"session_id": turn["session_id"], "question_number": turn["question_number"],
+               "search_number": search_number, "search_query": search.query, "rank": rank,
+               "citation": citation}
+        with rating:
+            st.feedback("thumbs", key=widget_key, on_change=save_rating, args=(widget_key, row))
+
+
+def show_details(answer, turn: dict | None = None) -> None:
     if answer.queries:
         with st.expander(f"SQL ({len(answer.queries)})"):
             for query in answer.queries:
@@ -111,12 +160,14 @@ def show_details(answer) -> None:
                 st.code(query.sql.strip(), language="sql")
     if answer.searches:
         with st.expander(f"Documents searched ({len(answer.searches)})"):
-            for search in answer.searches:
+            if turn is not None and any(search.citations for search in answer.searches):
+                st.caption("Is each passage relevant to its search? Your ratings are saved for evaluating "
+                           "the document search.")
+            for search_number, search in enumerate(answer.searches, start=1):
                 st.markdown(f"**{search.query}**")
                 if search.error:
                     st.warning(search.error)
-                for citation in search.citations:
-                    st.markdown(f"- `{citation}`")
+                show_citations(search, search_number, turn)
                 if search.stale:
                     st.caption("Changed since the index was built: " + ", ".join(search.stale))
     if answer.scorings:
@@ -181,7 +232,7 @@ def ask_page() -> None:
         st.chat_message("user").markdown(turn["question"])
         with st.chat_message("assistant"):
             st.markdown(turn["answer"].text)
-            show_details(turn["answer"])
+            show_details(turn["answer"], turn)
             if turn.get("decision"):
                 st.info(turn["decision"])
     if assistant.pending is not None:
@@ -205,7 +256,10 @@ def ask_page() -> None:
             except Exception as error:  # show the failure; the conversation stays usable
                 st.error(f"The question could not be answered: {type(error).__name__}: {error}")
                 return
-        st.session_state.turns.append({"question": question, "answer": answer})
+        # The session ID and question number match logs/agent.jsonl, so ratings can be linked to it.
+        st.session_state.turns.append({"question": question, "answer": answer,
+                                       "session_id": assistant.log.session_id,
+                                       "question_number": assistant.question_number})
         st.rerun()
 
 

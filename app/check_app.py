@@ -11,12 +11,22 @@ every page is tested. The Rankings, Donor lookup, and Model results pages are ru
 once with the scoring API at its usual address, and once with an address where nothing
 listens, to check that the pages explain a missing API instead of failing. The Ask page
 starts the agent but is never sent a question, so the check makes no call to the Claude
-API; it checks that the 4 example questions are shown, without clicking them. Prints PASS
-or FAIL only. Exits with 1 if a check fails.
+API; it checks that the 4 example questions are shown, without clicking them.
+
+The rating of document passages (docs/decisions.md, D17) is checked on the Ask page with a
+prepared conversation: one answer with one search of two passages, and a stand-in for the
+agent, so no question is sent and no Claude API call is made. The check rates the first
+passage, runs the page once more without a new rating, and checks that the feedback file
+then holds exactly one row, with the right values. The ratings go to a temporary file set
+by RETRIEVAL_FEEDBACK_PATH, so logs/retrieval_feedback.csv is not changed.
+
+Prints PASS or FAIL only. Exits with 1 if a check fails.
 """
 
+import csv
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 APP_FILE = Path(__file__).resolve().parent / "app.py"
@@ -58,6 +68,52 @@ def page_test(page: str) -> AppTest:
     return test
 
 
+class StandInAssistant:
+    """Takes the place of the agent on the Ask page, so that no question reaches the Claude API."""
+
+    pending = None
+
+
+def check_rating() -> None:
+    """Rate one passage on a prepared conversation, and check that exactly one row is written."""
+    from agent.assistant import Answer
+    from agent.search_tool import SearchRecord
+
+    citations = ["docs/decisions.md > D12: Document retrieval (M3)", "DATA.md > Usage terms"]
+    answer = Answer(question="How does the document search work?", text="A prepared answer.",
+                    searches=[SearchRecord(query="document search method", citations=citations)])
+    turn = {"question": answer.question, "answer": answer, "session_id": "check-session", "question_number": 1}
+    previous = os.environ.get("RETRIEVAL_FEEDBACK_PATH")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "retrieval_feedback.csv"
+        os.environ["RETRIEVAL_FEEDBACK_PATH"] = str(path)
+        try:
+            test = AppTest.from_function(run_one_page, args=(str(APP_FILE), "ask_page"),
+                                         default_timeout=TIMEOUT_SECONDS)
+            test.session_state["assistant"] = StandInAssistant()
+            test.session_state["turns"] = [turn]
+            test.run()
+            record("The Ask page shows a rating for each passage of a search",
+                   not test.exception and len(test.feedback) == len(citations), errors(test))
+            if len(test.feedback) != len(citations):
+                return
+            test.feedback[0].set_value(1).run()
+            test.run()  # a run without a new rating must not write another row
+            rows = list(csv.DictReader(path.read_text(encoding="utf-8").splitlines())) if path.exists() else []
+            expected = {"session_id": "check-session", "question_number": "1", "search_number": "1",
+                        "search_query": "document search method", "rank": "1", "citation": citations[0],
+                        "rating": "1"}
+            passed = (not test.exception and len(rows) == 1
+                      and all(rows[0].get(name) == value for name, value in expected.items()))
+            record("Rating a passage writes exactly one row, with the rating and the passage's citation",
+                   passed, "" if passed else (errors(test) or f"{len(rows)} row(s) written"))
+        finally:
+            if previous is None:
+                os.environ.pop("RETRIEVAL_FEEDBACK_PATH", None)
+            else:
+                os.environ["RETRIEVAL_FEEDBACK_PATH"] = previous
+
+
 def validation_key() -> int:
     connection = connect()
     try:
@@ -79,6 +135,7 @@ def main() -> int:
            + len(test.sidebar.error) >= 2, errors(test))
     examples = [button for button in test.button if (button.key or "").startswith("example_")]
     record("On an empty conversation, the Ask page shows the 4 example questions", len(examples) == 4)
+    check_rating()
 
     for label, address in (("with the API at its usual address", usual), ("with no API", UNREACHABLE)):
         if address:
