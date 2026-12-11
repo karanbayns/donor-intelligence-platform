@@ -267,3 +267,4 @@ logs/
 # Retrieval
 retrieval/index/
 retrieval/cache/
+models/first_run/
