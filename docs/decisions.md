@@ -133,7 +133,7 @@
 
 ## D14: Scoring API (M3-02)
 
-- Decision: a FastAPI service serves the model selected under D13. At startup it loads that model, checks that the model file's version matches models/selected_model.json, reads the features of every donor from the mart views as agent_reader, and scores them in memory. Requests are then answered from memory, so every score comes from the loaded model, and nothing is written to the database.
+- Decision: a FastAPI service serves the model selected under D13. At startup, it loads that model, checks that the model file's version matches models/selected_model.json, reads the features of every donor from the mart views as agent_reader, and scores them in memory. Requests are then answered from memory, so every score comes from the loaded model, and nothing is written to the database.
 - Endpoints: /health, /donors/{controln}/score, and /rankings for the top donors of one sample. Each score is returned with the model version, the decile within the donor's sample, and whether the mailing rule of D11 would mail the donor.
 - Learning-sample donors are scored, but are flagged as in the training data, because their scores are in-sample. Validation-sample scores are out-of-sample.
 - Entered donors are declined with a reason: the model needs a gift history and a 97NK mailing, and entered donors have neither (D7, D9).
