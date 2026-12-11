@@ -119,29 +119,29 @@ In M2, the `ZIP` values in the learning and validation files were compared with 
 
 ## Decisions carried forward
 
-These follow from the findings. Four have been decided, and the others are made in later issues.
+These follow from the findings. All have been decided.
 
 - Decided: `DOB` = `0` is stored as `NULL` in the core schema (`docs/decisions.md`, D2). The meaning of `0` remains unresolved (item 1 below).
 - Decided: blank `AGE` values are stored as `NULL` (`docs/erd.md`).
 - Decided: `DOB` is converted directly from YYMM to a date, which handles the missing leading zeros, and the 2 values with month `00` are stored as `NULL` (`docs/decisions.md`, D4).
-- Decided: both `ODATEDW` and `FISTDATE` are kept in the core schema, as `origin_date` and `first_gift_date`, and the choice between them for modelling is made in M2 (`docs/erd.md`).
-- Exclude any gift dated on or after `ADATE_2` from history features, and decide whether to use the unresolved giving summaries (M1-09 and M2).
-- Build history features only from promotions with suffix 3 or higher, because the 97NK mailing (suffix 2) was used to construct the targets (section 3) (M1-09).
-- Expose `TARGET_B` and `TARGET_D` only through the labels view (M1-09).
+- Decided: both `ODATEDW` and `FISTDATE` are kept in the core schema, as `origin_date` and `first_gift_date` (`docs/erd.md`), and the model uses both (`docs/decisions.md`, D9).
+- Decided: history features use only gifts dated before the donor's 97NK mailing month, the point of prediction, and `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, and `AVGGIFT` are excluded from the mart views, because it is not known whether they include the 97NK gift (M1-09, `sql/mart/01_views.sql`).
+- Decided: history features use only promotions with suffix 3 or higher, because the 97NK mailing (suffix 2) was used to construct the targets (section 3; M1-09, `sql/mart/01_views.sql`).
+- Decided: `TARGET_B` and `TARGET_D` are exposed only through `mart.training_labels` (M1-09, `sql/mart/01_views.sql`).
 
 ## Unresolved items
 
 1. The meaning of `0` in `DOB` and `FISTDATE`.
 2. The meaning of blank in `NEXTDATE`, the Y/N interest fields, and the child presence fields.
 3. Whether the dictionary's `_` in flag fields stands for a blank, and what `0` in `NOEXCH` means.
-4. Whether `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, and `AVGGIFT` include the 97NK gift.
+4. Whether `RAMNTALL`, `NGIFTALL`, `CARDGIFT`, and `AVGGIFT` include the 97NK gift. The four fields are excluded from the mart views, and `mart.donor_rfa_asof` recomputes equivalent features from `mart.gift_history` (M1-09), so the model does not use them.
 5. What the 2 validation `DOB` values with month `00` mean.
 6. How many `DOB` values have years in the 1990s.
 7. Why some `RDATE_n` years are earlier than their promotion's mailing year, and how many rows are affected.
-8. Why `ODATEDW` and `FISTDATE`, both documented as the date of the first gift, differ. In the learning file they fall in the same month for 16,620 donors (17%); `ODATEDW` is earlier for 61,159 and later for 17,631. Of the donors whose dates differ, 72,897 differ by 12 months or less. The validation file shows the same pattern.
+8. Why `ODATEDW` and `FISTDATE`, both documented as the date of the first gift, differ. In the learning file they fall in the same month for 16,620 donors (17%); `ODATEDW` is earlier for 61,159 and later for 17,631. Of the donors whose dates differ, 72,897 differ by 12 months or less. The validation file shows the same pattern. The model uses both (`docs/decisions.md`, D9).
 9. The meaning of a space-only value in each of the 65 columns that contain one, except `MAILCODE`.
 10. Why 361 promotion slots, across the learning and validation files, have a mail date (`ADATE_n`) but no RFA code (`RFA_n`).
 11. Why `HHP1` and `HHP2` (median and average persons per household) have values above 255, which is not plausible as a literal count of persons.
 12. Why 565 gifts, across the learning and validation files, have a gift date (`RDATE_n`) but no mail date (`ADATE_n`) for the same promotion.
-13. `MINRAMNT` is 0 for 1,202 donors (584 learning, 618 validation), even though every recorded gift amount (`RAMNT_3` to `RAMNT_24`) is greater than 0. For 807 of these donors, `LASTGIFT` is also 0, and 255 of them have no recorded gift in `RDATE_3` to `RDATE_24`. It is not known what an amount of 0 represents in these fields. The rule that the minimum is less than or equal to the last gift amount, which is less than or equal to the maximum, still holds for these donors. `mart.donor_profile` exposes `min_gift_amount` and `last_gift_amount`, so M2 must decide how to treat a value of 0.
+13. `MINRAMNT` is 0 for 1,202 donors (584 learning, 618 validation), even though every recorded gift amount (`RAMNT_3` to `RAMNT_24`) is greater than 0. For 807 of these donors, `LASTGIFT` is also 0, and 255 of them have no recorded gift in `RDATE_3` to `RDATE_24`. It is not known what an amount of 0 represents in these fields. The rule that the minimum is less than or equal to the last gift amount, which is less than or equal to the maximum, still holds for these donors. The model keeps `min_gift_amount` as supplied and adds the flag `min_gift_amount_is_zero` for these donors (`docs/decisions.md`, D9).
 14. Whether the ZIP codes of the 343 donors that are missing from the reference, the 249 that are inactive, and the 25 that belong to another state were valid in 1997, or are errors in the files.
