@@ -136,6 +136,32 @@ The first command answers one question. The second starts a session in which fol
 - **Adding donors.** Claude can propose a donor, which the database validates without changing data. The application shows the proposal, and the donor is added only if you type `yes`; a possible duplicate needs a second `yes`. Claude has no tool that writes: only the application adds the donor, through a stored procedure run as `agent_writer` (`docs/decisions.md`, D7). In the [application](#application), Add donor and Cancel buttons replace typing `yes`.
 - **Log.** Every question, SQL statement, search query and its citations, scoring call and the model version that answered it, tool result, proposal, decision, and new key is written to `logs/agent.jsonl`, which is not committed. Query result rows and passage texts are never logged.
 
+### Document retrieval
+
+The agent answers questions about the project's documentation with retrieval-augmented generation: it searches the documents, and answers only from the passages the search returns, citing each one (`docs/decisions.md`, D12).
+
+```mermaid
+flowchart TB
+    subgraph build["Build the index: uv run python -m retrieval.index"]
+        direction LR
+        docs["README.md, DATA.md, docs/*.md"] --> chunk["Chunk: Markdown by heading,<br>data dictionary by field"]
+        data["cup98dic.txt, valtargt.readme"] --> chunk
+        chunk --> embed["Embed each chunk<br>bge-small-en-v1.5, run locally"]
+        embed --> index[("retrieval/index/")]
+    end
+    question["Question"] --> tool["Claude calls search_documents"]
+    tool --> dense["Cosine similarity<br>on embeddings"]
+    tool --> sparse["BM25 keyword ranking"]
+    index --> dense
+    index --> sparse
+    dense -->|"top 50"| fuse["Reciprocal rank fusion<br>1 / (60 + rank)"]
+    sparse -->|"top 50"| fuse
+    fuse --> passages["5 passages, each cited as<br>file and section"]
+    passages --> answer["Claude answers from the passages<br>and cites each one"]
+```
+
+The index is built before the agent is first used, and again whenever a document changes. The two rankings are complementary: embeddings match meaning, and BM25 matches exact field names and codes such as `RFA_2`, which an embedding can miss.
+
 ### Checks
 
 | Command (`uv run --env-file .env python -m ...`) | Checks | API calls |
