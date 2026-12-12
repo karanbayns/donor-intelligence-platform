@@ -71,6 +71,40 @@ On an Apple silicon Mac with the SQL Server image already downloaded, a full run
 ### Running it again
 The script is safe to run again on an existing database. Raw files that are already present are not downloaded again. The staging and core tables are rebuilt from the raw files, so any change made to those tables since the last run is replaced. Donors added through the agent are removed, but the sequence that numbers them is kept, so their keys are not reused.
 
+### Run a query
+With the database running, run a query inside the container with `sqlcmd`, the command-line client that the project's scripts use.
+
+As the read-only agent login, which reads the mart views only:
+
+```bash
+set -a; source .env; set +a
+docker compose exec -T -e AGENT_DB_PASSWORD="$AGENT_DB_PASSWORD" sqlserver bash -c \
+  '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U agent_reader -P "$AGENT_DB_PASSWORD" -d donor_intelligence -b -I -W -Q "SELECT sample, COUNT(*) AS donors FROM mart.donor_profile GROUP BY sample;"'
+```
+
+The first line reads the passwords from `.env` into the shell, as `scripts/rebuild_database.sh` does, and is needed once per terminal. `agent_reader` cannot change data and cannot read the `stg` and `core` schemas (`docs/decisions.md`, D5), so this is the safer way to look at the data.
+
+As the administrator, which is the only way to read the `stg` and `core` schemas:
+
+```bash
+docker compose exec -T sqlserver bash -c \
+  '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d donor_intelligence -b -I -W -Q "SELECT COUNT(*) AS donors FROM core.donor;"'
+```
+
+`MSSQL_SA_PASSWORD` is already set inside the container, so it is not passed in. This login can change and delete data, so use `SELECT` statements only.
+
+To run a file of statements instead of a single query, copy it into the container and use `-i`:
+
+```bash
+docker compose cp my_query.sql sqlserver:/tmp/my_query.sql
+docker compose exec -T sqlserver bash -c \
+  '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d donor_intelligence -b -I -W -i /tmp/my_query.sql'
+```
+
+The single quotes around the `sqlcmd` command are required: they let the container expand the password variable, so no password appears in the command line or in the shell history. The other options are `-C`, which trusts the container's self-signed certificate, `-b`, which stops at the first error, `-I`, which enables quoted identifiers, `-d`, which selects the database, and `-W`, which removes trailing spaces from the output.
+
+To ask a question in plain language instead of writing SQL, use the [agent](#agent), which writes the query, runs it as `agent_reader`, and shows the SQL it used.
+
 ### Notes
 - The container is named `donor-sqlserver`, so only one copy of the project can run at a time. To stop it and keep the data, run `docker compose down`. Adding `-v` also deletes the data volume.
 - SQL Server Developer edition is licensed for development and testing, not for production. Running the container accepts the SQL Server licence terms (`ACCEPT_EULA: "Y"` in `compose.yaml`).
