@@ -160,7 +160,7 @@ flowchart TB
     passages --> answer["Claude answers from the passages<br>and cites each one"]
 ```
 
-The index is built before the agent is first used, and again whenever a document changes. The two rankings are complementary: embeddings match meaning, and BM25 matches exact field names and codes such as `RFA_2`, which an embedding can miss.
+The index is built before the agent is first used, and again whenever a document changes. The two rankings are complementary: embeddings match meaning, and BM25 matches exact field names and codes, such as `RFA_2`, which an embedding can miss.
 
 ### Checks
 
