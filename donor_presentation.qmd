@@ -1,0 +1,507 @@
+---
+title: "Donor Intelligence Platform"
+subtitle: "An end-to-end applied AI project on public fundraising data"
+author: "Karan Bains"
+institute: "Data Scientist, Applied AI - Office of Development and Alumni"
+date: "December 15, 2026"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    embed-resources: true
+    theme: [default, custom.scss]
+    slide-number: true
+    include-in-header:
+      - text: |
+          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+          <style>
+          #title-slide .title { font-size: 1.7em; line-height: 1.15; margin-bottom: 0.7em; }
+          #title-slide .subtitle { margin-bottom: 1em; }
+          .reveal .plain { font-size: 0.65em; text-align: center; color: #aacfcf; margin-top: 1.2rem; }
+          .reveal .shot { border: 2px dashed #00B2A9; border-radius: 12px; height: 330px; width: 85%; margin: 0.5rem auto; display: flex; align-items: center; justify-content: center; font-size: 0.7em; text-align: center; }
+          .reveal .flow-row { gap: 0.6rem; }
+          .reveal .flow-row .pill { padding: 0.6em 0.8em; }
+          .reveal table { font-size: 0.65em; margin: 1rem auto; }
+          </style>
+bibliography: references.bib
+csl: sage-vancouver.csl
+---
+
+## The Problem
+
+::: {.divider}
+:::
+
+Fundraising teams have rich donor records, but turning them into decisions or actionable insights often requires an analyst's support.
+
+::: {.pills style="margin-top: 3rem; flex-wrap: nowrap"}
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-people style="font-size: 1.8em"}
+:::
+**Who to contact?** <br>
+Outreach budgets are limited, <br>
+and every mailing costs money
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-hourglass-split style="font-size: 1.8em"}
+:::
+**The analyst bottleneck** <br>
+Answering questions requires <br>
+SQL queries and custom models
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-shield-check style="font-size: 1.8em"}
+:::
+**Can we trust it?** <br>
+AI-generated answers and <br>
+predictions need evaluation
+:::
+:::
+
+::: {.notes}
+Time: 0:45. Start with the fundraiser's question: "Who should we contact, and can I get that answer myself?" Say that this is a demonstration on public data, not University of Calgary data.
+:::
+
+## My Role
+
+::: {.divider}
+:::
+
+I independently built this AI project in Python, from raw data files to a web application.
+
+::: {.pills style="margin-top: 3rem"}
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-signpost-split style="font-size: 1.8em"}
+:::
+**Plan** <br>
+Scope, milestones, <br>
+and design decisions
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-tools style="font-size: 1.8em"}
+:::
+**Build** <br>
+Database, models, <br>
+AI agent, and application
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-clipboard-check style="font-size: 1.8em"}
+:::
+**Verify** <br>
+Run, test, and check <br>
+the results
+:::
+:::
+
+::: {.plain .fragment}
+I used Claude Code, Anthropic's AI coding assistant, to propose designs and draft code. I made the decisions, reviewed the proposals, and ran the checks.
+:::
+
+::: {.notes}
+Time: 0:40. State the AI assistance plainly. Be ready to explain any file or decision in your own words.
+:::
+
+## The Data
+
+::: {.divider}
+:::
+
+Public data from the KDD Cup 1998 competition: a mailing campaign by a US veterans organization [@kdd_cup_1998].
+
+::: {.pills style="margin-top: 1.5rem"}
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-database style="font-size: 1.8em"}
+:::
+**95,412 donors** <br>
+Used to train <br>
+the models
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-lock style="font-size: 1.8em"}
+:::
+**96,367 donors** <br>
+Held back to <br>
+test the models
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-envelope style="font-size: 1.8em"}
+:::
+**About 5% responded** <br>
+The goal is to predict which <br>
+individuals are more likely to donate
+:::
+:::
+
+::: {.plain}
+The data serves as a **public proxy for internal alumni and donor records**. <br>
+No confidential or proprietary data is used in this project.
+:::
+
+![](img/ucirvine_ml_repository.png){fig-align="center" height="100" style="background: white; padding: 8px 14px; border-radius: 8px" fig-alt="UC Irvine Machine Learning Repository logo"}
+
+::: {.notes}
+Time: 0:40. Explain that this public data stands in for internal alumni and donor records, which cannot be shared. Analogy: the test donors are an exam the model has not seen. The data is from the late 1990s, so it shows the method, not current donor behaviour.
+:::
+
+## My Approach
+
+::: {.divider}
+:::
+
+::: {.flow style="font-size: 0.65em; margin-top: 4rem"}
+::: {.flow-row}
+::: {.pill .fragment fragment-index=1}
+<i class="bi bi-database"></i> Organize <br> SQL Server
+:::
+::: {.arrow-right .fragment fragment-index=2}
+:::
+::: {.pill .fragment fragment-index=2}
+<i class="bi bi-graph-up-arrow"></i> Predict <br> Propensity model
+:::
+::: {.arrow-right .fragment fragment-index=3}
+:::
+::: {.pill .fragment fragment-index=3}
+<i class="bi bi-chat-dots"></i> Ask <br> AI agent
+:::
+::: {.arrow-right .fragment fragment-index=4}
+:::
+::: {.pill .fragment fragment-index=4}
+<i class="bi bi-window"></i> Use <br> Web application
+:::
+:::
+:::
+
+::: {.plain style="margin-top: 4rem"}
+Built in milestones, each checked before moving to the next.
+:::
+
+::: {.notes}
+Time: 0:20. This is the map for the next four slides.
+:::
+
+## How It Fits Together
+
+::: {.divider}
+:::
+
+![](img/architecture.svg){fig-align="center" height="550" style="border-radius: 12px" fig-alt="Flow chart: public data flows into a SQL Server mart, which feeds the propensity model and scoring API. Project documents feed a vector index. The AI agent, built on the Claude API, uses scoring, read-only SQL, and retrieval, and can add a new donor to the mart after an admin confirms it. It drives a Streamlit app for fundraising staff, and an evaluation tests it."}
+
+::: {.notes}
+Time: 0:30. Walk from top to bottom: public files and project documents come in; the mart, the model, and the document index sit in the middle; the agent uses all three and can add a confirmed new donor to the mart; staff use the app, and the evaluation tests the agent.
+:::
+
+## Data Foundation
+
+::: {.divider}
+:::
+
+::: {.flow style="font-size: 0.65em; margin-top: 1rem"}
+::: {.flow-row}
+::: {.pill}
+<i class="bi bi-file-earmark-text"></i> Staging: raw files
+:::
+::: {.arrow-right}
+:::
+::: {.pill}
+<i class="bi bi-funnel"></i> Core: cleaned tables
+:::
+::: {.arrow-right}
+:::
+::: {.pill}
+<i class="bi bi-bar-chart"></i> Mart: ready to query
+:::
+:::
+:::
+
+- Written in **T-SQL** on SQL Server, running in a container
+- **One command** rebuilds every layer and checks the result
+- Design decisions are **recorded** with the alternatives considered
+
+::: {.notes}
+Time: 0:40. For technical colleagues: type conversion rules, assertions, and indexes are documented in the repository.
+:::
+
+## Predicting Who Will Give
+
+::: {.divider}
+:::
+
+::: {style="font-size: 0.8em"}
+- Compared **four models**: logistic regression (baseline), LightGBM, XGBoost, and a PyTorch neural network
+- Tuned with **Optuna** using 5-fold cross-validation
+- Selection rule **fixed before testing**: highest cross-validated ROC AUC
+- **XGBoost** selected (0.6285); all four were close (0.6249 to 0.6285)
+- Served through a **scoring API** (FastAPI)
+:::
+
+::: {style="text-align: center; margin-top: 1rem"}
+![](img/lightgbm_logo.png){width="240" height="90" style="object-fit: contain; background: white; padding: 8px 14px; border-radius: 8px; vertical-align: middle" fig-alt="LightGBM logo"} ![](img/xgboost-logo-trimmed.png){width="240" height="90" style="object-fit: contain; background: white; padding: 8px 14px; border-radius: 8px; vertical-align: middle" fig-alt="XGBoost logo"} ![](img/pytorch_logo.png){width="240" height="90" style="object-fit: contain; background: white; padding: 8px 14px; border-radius: 8px; vertical-align: middle" fig-alt="PyTorch logo"}
+:::
+
+::: {.notes}
+Time: 1:00. Be candid: the signal in this data is modest, and the choice of model matters much less than the information available about each donor.
+:::
+
+## Asking the AI agent
+
+::: {.divider}
+:::
+
+::: {.pills style="margin-top: 0.5rem; font-size: 0.6em"}
+::: {.pill}
+<i class="bi bi-table"></i> Query the data
+:::
+::: {.pill}
+<i class="bi bi-search"></i> Search the documents
+:::
+::: {.pill}
+<i class="bi bi-person-check"></i> Score a donor
+:::
+::: {.pill}
+<i class="bi bi-list-ol"></i> Rank donors
+:::
+::: {.pill}
+<i class="bi bi-person-plus"></i> Propose a new donor
+:::
+:::
+
+::: {style="font-size: 0.75em"}
+- An agent built on the **Claude API** chooses the right tool for each question
+- It reads data through a **read-only login**
+- A new donor is saved only after **an admin confirms** it
+- Document search (RAG) combines **meaning** (embeddings) and **keywords** (BM25)
+:::
+
+::: {.notes}
+Time: 1:00. Guardrails matter for non-technical colleagues: the agent cannot delete records, and it cannot add one on its own.
+:::
+
+## Retrieval-Augmented Generation
+
+::: {.divider}
+:::
+
+::: {.flow style="font-size: 0.6em; margin-top: 1rem"}
+::: {.pill .fragment fragment-index=1}
+<i class="bi bi-files"></i> Split: 11 project documents become 589 sections, by heading or by data field
+:::
+::: {.arrow-down .fragment fragment-index=2}
+:::
+::: {.pill .fragment fragment-index=2}
+<i class="bi bi-search"></i> Rank two ways: by meaning (embeddings) and by exact words (BM25)
+:::
+::: {.arrow-down .fragment fragment-index=3}
+:::
+::: {.pill .fragment fragment-index=3}
+<i class="bi bi-intersect"></i> Merge: the two rankings combined by reciprocal rank fusion
+:::
+::: {.arrow-down .fragment fragment-index=4}
+:::
+::: {.pill .fragment fragment-index=4}
+<i class="bi bi-chat-quote"></i> Answer: Claude receives the top 5 sections and cites the file and section it used
+:::
+:::
+
+::: {.notes}
+Time: 0:45. Sections are split by heading in the Markdown files and by field in the data dictionary, so every result can be cited. Each ranking reads its top 50 candidates; each section then scores 1 / (60 + rank) in each ranking, and the scores are added. The agent is told to answer only from the sections it receives.
+:::
+
+## RAG Design Choices
+
+::: {.divider}
+:::
+
+| Choice | Reason |
+|---|---|
+| **Local embedding model** (BAAI/bge-small-en-v1.5, fastembed) | Free, works offline, and needs no second provider or API key |
+| **BM25 beside the embeddings** | Finds exact field codes, such as RFA_2 and TCODE, that embeddings can miss |
+| **No vector database** | 589 sections are few enough for an exact search in memory |
+| **Index built locally, not committed** | The data dictionary is marked confidential |
+| **Stale-index check** | Search warns when a document has changed since the index was built |
+
+::: {.plain style="border: 3px solid #00B2A9; border-radius: 12px; padding: 0.6em 1em; width: fit-content; margin: 1.2rem auto 0"}
+Tested on 12 questions with known sources: the right source ranked first for 83%, and in the top five for 100%.
+:::
+
+::: {.notes}
+Time: 0:40. Alternatives considered (D12): sentence-transformers, which would load PyTorch; Voyage AI, which would need a second account and would send the documents to another provider; and Chroma, sqlite-vec, and FAISS, which are designed for much larger collections. The embeddings have 384 dimensions and are stored as NumPy files. One test question gained an accepted source after the first run, and the report records the change.
+:::
+
+## The Application
+
+::: {.divider}
+:::
+
+::: {.shot}
+Screenshot or live demo: the Ask page, with one question, its answer, and the SQL used
+:::
+
+<!-- To add a screenshot, save it as img/ask_page.png and replace the .shot block with:
+![](img/ask_page.png){width=85% fig-align="center"}
+-->
+
+::: {.pills style="font-size: 0.65em"}
+[<i class="bi bi-chat-dots"></i> Ask]{.pill}
+[<i class="bi bi-bar-chart-steps"></i> Rankings]{.pill}
+[<i class="bi bi-person-lines-fill"></i> Donor lookup]{.pill}
+[<i class="bi bi-graph-up"></i> Model results]{.pill}
+:::
+
+::: {.notes}
+Time: 1:00. Suggested question: "Which five states have the most learning-sample donors, and what is each state's response rate?" Use a recorded clip or a screenshot as a backup for a live demo. Do not show individual donor records or the data dictionary text.
+:::
+
+## Evaluating the Models
+
+::: {.divider}
+:::
+
+Each model was tested on 96,367 donors in the test set.
+
+| Model | Cross-validation ROC AUC | Test-set ROC AUC | Letters sent | Net profit | Net profit per letter |
+|---|---|---|---|---|---|
+| Logistic regression (baseline) | 0.6249 | 0.6305 | 50,641 | $8,603 | $0.17 |
+| **XGBoost (selected)** | **0.6285** | **0.6304** | **52,340** | **$8,431** | **$0.16** |
+| LightGBM | 0.6250 | 0.6277 | 57,529 | $9,266 | $0.16 |
+| Neural network | 0.6279 | 0.6322 | 50,539 | $7,828 | $0.15 |
+| Mail everyone | not applicable | not applicable | 96,367 | $10,560 | $0.11 |
+
+::: {.notes}
+Time: 1:00. No model's ROC AUC differs from the baseline: every 95% interval of the difference includes zero. XGBoost's profit also does not differ from the baseline's. The neural network ranks slightly best but earns less than the baseline. Mailing everyone wins because the mailing rule assumes the same average gift for every donor. XGBoost was kept because the rule was fixed before testing.
+:::
+
+## Evaluating the AI Agent
+
+::: {.divider}
+:::
+
+::: {.pills style="margin-top: 3rem"}
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-check2-circle style="font-size: 1.8em"}
+:::
+**10 of 10** <br>
+Database answers <br>
+matched a reference <br>
+query
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-signpost-split style="font-size: 1.8em"}
+:::
+**22 of 22** <br>
+Questions where the <br>
+agent chose the <br>
+right tools
+:::
+:::
+
+::: {.notes}
+Time: 0:40. The 22 questions cover all five tools, including refusals; the 10 database questions are part of the 22. When the agent searched documents, it cited an expected source in 5 of 5 questions.
+:::
+
+## What Testing Caught
+
+::: {.divider}
+:::
+
+:::::: {.columns style="display: flex; align-items: center; gap: 1.5rem"}
+::::: {.column width="70%"}
+::: {.flow style="font-size: 0.55em; margin-top: 1rem"}
+::: {.pill .fragment fragment-index=1}
+<i class="bi bi-exclamation-triangle"></i> On the test set, the selected model recommended mailing every donor
+:::
+::: {.arrow-down .fragment fragment-index=2}
+:::
+::: {.pill .fragment fragment-index=2}
+<i class="bi bi-search"></i> Cause: the final model stopped after only 4 decision trees
+:::
+::: {.arrow-down .fragment fragment-index=3}
+:::
+::: {.pill .fragment fragment-index=3}
+<i class="bi bi-wrench"></i> Fix: size the final model from the cross-validation runs
+:::
+::: {.arrow-down .fragment fragment-index=4}
+:::
+::: {.pill .fragment fragment-index=4}
+<i class="bi bi-check2-circle"></i> Result: ROC AUC rose from 0.6090 to 0.6304; 52,340 letters instead of 96,367
+:::
+:::
+:::::
+::::: {.column style="width: 26%; margin-left: auto"}
+::: {.fragment fragment-index=5 style="border: 3px solid #00B2A9; border-radius: 12px; padding: 0.8em; font-size: 0.7em; text-align: right"}
+[Lesson]{style="display: block; font-size: 1.3em; font-weight: bold; color: white; text-align: center; margin-bottom: 0.4em"}
+
+A refitted model is a **new model**. **Test it** before use, instead of relying only on **cross-validation scores**.
+:::
+:::::
+::::::
+
+::: {.notes}
+Time: 0:45. This is a strong story for both audiences. Keep the first evaluation on record and say so: the test set was scored again after the fix, and the selection rule did not change.
+:::
+
+## Outcome and Next Steps
+
+::: {.divider}
+:::
+
+::: {style="font-size: 0.7em"}
+**Delivered**
+
+- A working path from raw files to **ranked donors** and **natural language answers**
+- Predicted response rates within **0.65 percentage points** of actual rates, by gender, age, and state
+- Measured results, with limitations **documented**
+
+**Limitations**
+
+- Late 1990s data and a modest predictive signal
+- The four models perform very similar to the baseline model
+- Gender, age, and state are model inputs and would need review before real use
+
+:::
+
+::: {.notes}
+Time: 0:45. Close with the value: questions answered in plain English, and results that can be checked. Do not claim time or cost savings, because they were not measured.
+:::
+
+## Future Work
+
+::: {.divider}
+:::
+
+::: {.pills style="margin-top: 3rem; gap: 3rem"}
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-cash-coin style="font-size: 1.8em"}
+:::
+**Predict gift size** <br>
+A two-stage model: likelihood <br>
+of giving, then gift amount
+:::
+::: {.pill .pill-card .fragment}
+::: {.bi .bi-person-plus style="font-size: 1.8em"}
+:::
+**Score new donors** <br>
+A separate model for donors <br>
+with no gift history yet
+:::
+:::
+
+::: {.plain}
+Each model will be built using a similar methodology: a rule fixed in advance, tested on held-out donors, and documented with its limits.
+:::
+
+::: {.notes}
+Time: 0:30. Gift size: no model beats mailing everyone because the mailing rule assumes the same average gift for every donor, so predicting the amount is the main improvement. New donors: today the scoring API declines them, because the model needs a gift history. A demographic model could estimate a score, but every training donor is a lapsed donor, so the estimate would describe a lapsed donor with those attributes. Present both as planned, not built.
+:::
+
+## Thank You
+
+::: {style="text-align: center;"}
+[Questions?]{style="font-size: 1.6em; font-weight: bold; color: white;"}
+
+<i class="bi bi-github"></i> [github.com/karanbayns/donor-intelligence-platform](https://github.com/karanbayns/donor-intelligence-platform)
+:::
+
+::: {.notes}
+Time: 0:10. The repository was private when these slides were prepared. Make it public, or remove this link, before presenting.
+:::
+
+## References
