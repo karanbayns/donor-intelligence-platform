@@ -43,6 +43,7 @@ the file and run each page function on its own.
 import csv
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -111,6 +112,19 @@ def api_missing_message() -> str:
     return f"The scoring API is not running. Start it in another terminal with: `{START_COMMAND}`"
 
 
+def code_span(text: str) -> str:
+    """Text in a Markdown code span, fenced long enough to survive backticks inside it.
+
+    A citation can carry backticks, as in a heading named Blank `AGE` values, which would
+    end a single-backtick span early and leave stray characters on the page.
+    """
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    if not longest:
+        return f"`{text}`"
+    fence = "`" * (longest + 1)  # the spaces are stripped when the span is rendered
+    return f"{fence} {text} {fence}"
+
+
 def markdown_without_images(path: Path) -> str:
     """A generated report without its image lines, which Streamlit cannot resolve from Markdown."""
     return "\n".join(line for line in path.read_text(encoding="utf-8").splitlines()
@@ -138,10 +152,10 @@ def show_citations(search, search_number: int, turn: dict | None) -> None:
     rateable = turn is not None and "session_id" in turn and "question_number" in turn
     for rank, citation in enumerate(search.citations, start=1):
         if not rateable:
-            st.markdown(f"- `{citation}`")
+            st.markdown(f"- {code_span(citation)}")
             continue
         text, rating = st.columns([6, 1], vertical_alignment="center")
-        text.markdown(f"{rank}. `{citation}`")
+        text.markdown(f"{rank}. {code_span(citation)}")
         widget_key = f"rating_{turn['session_id']}_{turn['question_number']}_{search_number}_{rank}"
         row = {"session_id": turn["session_id"], "question_number": turn["question_number"],
                "search_number": search_number, "search_query": search.query, "rank": rank,
