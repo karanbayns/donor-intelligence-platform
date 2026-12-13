@@ -20,7 +20,9 @@ network cannot be loaded into one process on macOS (docs/decisions.md, D10):
    charts, and write docs/model_evaluation.md and docs/figures/*.png.
 
 --verify scores the test set again with each saved model, and checks that the predictions
-are identical to the recorded ones. Prints summary figures only, never donor records.
+are identical to the recorded ones. It fails if no saved model is found, and if a saved
+model has no recorded predictions, so that a run with nothing to check cannot pass
+(docs/decisions.md, D18). Prints summary figures only, never donor records.
 """
 
 import argparse
@@ -401,11 +403,20 @@ def main() -> int:
     if arguments.score:
         return score(arguments.score, arguments.verify)
     if arguments.verify:
-        kinds = [kind for kind in MODEL_KINDS if predictions_path(kind).exists()]
+        # Selected by the saved model, not by the recorded predictions: a model whose
+        # predictions are missing must fail, and an empty run must not pass (D18).
+        kinds = [kind for kind in MODEL_KINDS if (MODELS_DIR / f"propensity_{kind}.joblib").exists()]
+        if not kinds:
+            print(f"FAIL: no saved models in {MODELS_DIR}/, so there is nothing to verify. "
+                  "Train them first: uv run --env-file .env python -m model.train --model all")
+            return 1
         failed = run_children(kinds, verify=True)
-        print("All saved models reproduce their recorded predictions." if not failed
-              else f"Failed: {', '.join(failed)}.")
-        return 1 if failed else 0
+        if failed:
+            print(f"Failed: {', '.join(failed)}.")
+            return 1
+        print("The saved model reproduces its recorded predictions." if len(kinds) == 1
+              else f"All {len(kinds)} saved models reproduce their recorded predictions.")
+        return 0
     if not arguments.model:
         parser.error("give --model or --verify")
     kinds = MODEL_KINDS if arguments.model == "all" else (arguments.model,)

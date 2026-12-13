@@ -170,3 +170,12 @@
 - Limits: the ratings come from one person, the developer of the agent, so they are a weak measure. They add to the retrieval test set and do not replace it. The calculation of precision@k is not implemented.
 - Alternatives considered: two buttons for each passage, as in an earlier project, rejected because a button does not show the chosen rating after the page reruns; widget keys built from the query text, rejected because the same query can be asked twice, which would give two widgets the same key.
 - Checked by: app/check_app.py, which rates a passage and checks that exactly one row is written.
+
+## D18: Verification must fail when there is nothing to verify (M3-01)
+
+- Decision: `model/evaluate.py --verify` selects the models to check by the presence of their saved model file, fails when it finds none, and reports how many models it checked.
+- Defect found: the selection listed only models whose recorded predictions file existed. In a fresh clone, where the model files and the recorded predictions are not present, the list was empty, no comparison ran, and the command printed that all saved models reproduce their recorded predictions, exiting 0. A check that cannot fail gives no assurance, which is the weakness that let the 4-tree model of D16 reach the test set.
+- Effect: the comparison itself is unchanged, and the models do reproduce their recorded predictions. Only the selection and the summary changed. A model whose recorded predictions are missing now reaches the failure branch in `score()`, which the previous selection made unreachable.
+- Found by the clean-clone run before shipping, which ran `--verify` in a clone that held no model files. `api/check_api.py` already handled the same situation correctly, by reporting SKIP when the test evaluation has not run.
+- Alternatives considered: requiring all four models to be present, rejected because verifying one model after retraining it is legitimate; and reporting SKIP as `api/check_api.py` does, rejected because a run that checks nothing should not exit 0.
+- Checked by running `model.evaluate --verify` in a directory with no saved models, which must now fail. There is no automated test for this case.
