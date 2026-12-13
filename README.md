@@ -164,6 +164,8 @@ The index is built before the agent is first used, and again whenever a document
 
 ### Checks
 
+Each check below can be run on its own. Two of them add test donors, which the next rebuild removes ([Running it again](#running-it-again)).
+
 | Command (`uv run --env-file .env python -m ...`) | Checks | API calls |
 |---|---|---|
 | `agent.check_connection` | The connection as `agent_reader` | None |
@@ -173,8 +175,6 @@ The index is built before the agent is first used, and again whenever a document
 | `agent.check_assistant` | One question with a known answer, and its log | A few |
 | `agent.check_donor_entry` | Proposal, cancellation, confirmation, and the log; adds 1 test donor | About 6 to 8 |
 | `retrieval.check_retrieval` (no `--env-file` needed) | Document search on 12 questions with known sources; writes `docs/retrieval_eval.md`. With `--fail-below 1.0`, as in continuous integration, it fails if a question is not answered in the first five results | None |
-
-A rebuild removes the test donors.
 
 ## Scoring API
 
