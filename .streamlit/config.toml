@@ -6,6 +6,9 @@ address = "127.0.0.1"
 [browser]
 gatherUsageStats = false
 
+[theme]
+baseFontWeight = 500
+
 # Light and dark themes: viewers choose one in the settings menu, and the default follows
 # their system setting. Both use a burgundy accent, lighter in the dark theme so that it
 # stays readable on a dark background, and Streamlit's built-in sans-serif font.
