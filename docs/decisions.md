@@ -179,3 +179,12 @@
 - Found by the clean-clone run before shipping, which ran `--verify` in a clone that held no model files. `api/check_api.py` already handled the same situation correctly, by reporting SKIP when the test evaluation has not run.
 - Alternatives considered: requiring all four models to be present, rejected because verifying one model after retraining it is legitimate; and reporting SKIP as `api/check_api.py` does, rejected because a run that checks nothing should not exit 0.
 - Checked by running `model.evaluate --verify` in a directory with no saved models, which must now fail. There is no automated test for this case.
+
+## D19: Committing the evaluated model artifacts (M5)
+
+- Decision: the four fitted models (`models/propensity_*.joblib`), their recorded test predictions (`models/test_predictions_*.csv` and `.json`), and the cross-validation folds (`models/learning_folds.csv`) are committed, about 19 MB in total. `models/optuna.db`, `models/first_run/`, and the document index remain ignored.
+- Reason: a fresh clone must be able to start the scoring API, serve rankings and donor lookups, and run `model/evaluate.py --verify` without a training run of several hours. Committing the exact artifact that was evaluated also follows the lesson of D16, that the model which is shipped should be the model that was evaluated.
+- Content: the prediction files hold two columns, controln and score, for the 96,367 test donors. They carry no donor attributes and no targets, and controln is the public dataset's own record number, so nothing is published that the dataset does not already contain.
+- Loading a joblib file can run arbitrary code (D8), so these files are the output of this project's own training script, and the scoring API checks the model version against `models/selected_model.json` before serving.
+- Found by the clean-clone run before shipping: `models/selected_model.json` was committed while the model files were not, so the README's instruction to train only if that file is missing led to a scoring API that could not start.
+- Alternatives considered: keeping the artifacts out of the repository and documenting that training is required first, rejected because a reviewer cloning the repository would find the scoring API, Rankings, Donor lookup, and agent scoring unusable until a long training run finished; and committing `models/first_run/`, rejected as superseded, with D16 reworded to say that those predictions are not part of the repository.

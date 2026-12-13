@@ -182,7 +182,7 @@ The scoring API serves the propensity model chosen by the selection rule: the hi
 
 ### Start
 1. Rebuild the database as described in [Database](#database), and keep it running.
-2. Train the models, if `models/selected_model.json` does not exist yet: `uv run --env-file .env python -m model.train --model all`. The results are in `docs/model_cv.md`.
+2. The trained models are committed (`docs/decisions.md`, D19), so no training is normally needed. If `models/` holds no `propensity_*.joblib` files, train them with `uv run --env-file .env python -m model.train --model all`, which takes a few hours. The results are in `docs/model_cv.md`.
 3. From the repository root, run:
 
 ```bash
@@ -329,6 +329,13 @@ Limits of these results:
 - A rebuild replaces all staging and core data, including any donors added through the agent.
 - Donors added through the agent must be fictional. Names are not stored, but a birth date, ZIP code, and gender together can identify a real person.
 - The model card, with the results by segment and the model's limits, is in `docs/model_card.md`.
+
+## Future work
+
+- **Predict the gift amount.** No model's net profit exceeds that of mailing every donor, because the mailing rule applies one average gift to every donor (`docs/decisions.md`, D11). A two-stage model, predicting first the likelihood of a gift and then its amount, is the main recommended improvement.
+- **Score new donors.** The model needs a gift history and a 97NK mailing, so the scoring API declines donors entered through the agent (`docs/decisions.md`, D14). A separate model built on demographic fields could score them. Every donor in this data is a lapsing donor (`docs/decisions.md`, D9), so such a model would describe a lapsing donor with those attributes, which is a limitation to state rather than to hide. Tracked as [issue 22](https://github.com/karanbayns/donor-intelligence-platform/issues/22).
+
+Either would follow the method used here: a selection rule fixed before the test set is scored, one evaluation on held-out donors, and documented limits.
 
 ## AI-assisted development
 
