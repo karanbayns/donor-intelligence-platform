@@ -227,6 +227,8 @@ data/raw/
 data/processed/
 *.csv
 !data/reference/zip_state.csv
+!models/learning_folds.csv
+!models/*.csv
 
 # every .csv file is gitignored except for the following files
 !docs/core_types.csv
@@ -243,10 +245,9 @@ mssql-data/
 
 # Model and vector index artifacts (rebuilt by scripts)
 models/*.joblib
+!models/propensity_*.joblib
 models/*.pkl
 models/optuna.db
-models/test_predictions_*.csv
-models/test_predictions_*.json
 models_backup*/
 *.faiss
 vector_index/

@@ -1,0 +1,8 @@
+{
+  "model": "logistic",
+  "model_version": "20261209T0614Z",
+  "model_sha256": "63e21a29032d43eed3a19a1a0747c6f4b957519af3f03982c40f860db87c6b35",
+  "scored_at": "2026-12-09T21:26:46+00:00",
+  "test_donors": 96367,
+  "calibrated": false
+}
