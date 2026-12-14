@@ -11,7 +11,7 @@ uv run scripts/map_fields.py
 | Schema | Purpose | Built in |
 |---|---|---|
 | `stg` | The three raw files loaded as text, one table per file, with the source column names unchanged | M1-05 |
-| `core` | Typed and cleaned tables, with keys and constraints | M1-06 and M1-07 |
+| `core` | Typed and cleaned tables, with keys and constraints | M1-06 and M1-07, and M2 for `zip_state` |
 | `mart` | Views used by the model and the AI agent | M1-09 |
 
 ```mermaid
@@ -41,6 +41,7 @@ flowchart LR
 | `gift` | donor and promotion with a gift | `controln`, `promotion_code` | `RDATE_n` and `RAMNT_n` |
 | `donor_target` | donor with a known target | `controln` | `TARGET_B` and `TARGET_D` from the learning file and from `valtargt.txt` |
 | `load_log` | file loaded in a load run | `load_id` | Written by the load procedures |
+| `zip_state` | US ZIP code | `zip_code` | None of the three data files. The state and an active flag for each ZIP code, loaded from `data/reference/zip_state.csv` (D7) |
 
 The number of source fields assigned to each table is printed by `scripts/map_fields.py`.
 
@@ -105,9 +106,14 @@ erDiagram
         int row_count
         datetime loaded_at
     }
+    ZIP_STATE {
+        string zip_code PK
+        string state
+        boolean is_active
+    }
 ```
 
-The diagram shows keys and a few example columns only. The full column list is in `field_mapping.csv`. In `donor_neighbourhood`, `donor_lifestyle`, `donor_summary`, `donor_promotion`, `gift`, and `donor_target`, `controln` is also a foreign key to `donor`. In `donor_promotion` and `gift`, `promotion_code` is also a foreign key to `promotion`. The data types in the diagram are simplified; the actual type of every column, chosen from the observed values in M1-06, is listed in `docs/core_types.csv`.
+The diagram shows keys and a few example columns only. The full column list is in `field_mapping.csv`. In `donor_neighbourhood`, `donor_lifestyle`, `donor_summary`, `donor_promotion`, `gift`, and `donor_target`, `controln` is also a foreign key to `donor`. In `donor_promotion` and `gift`, `promotion_code` is also a foreign key to `promotion`. `load_log` and `zip_state` have no foreign keys. The data types in the diagram are simplified; the actual type of every column in the other nine tables, chosen from the observed values in M1-06, is listed in `docs/core_types.csv`. The three columns of `zip_state` are defined in `sql/donor_entry/01_zip_state.sql`.
 
 ## Mart views
 
@@ -166,6 +172,10 @@ Blank `AGE` values are stored as `NULL`. `docs/data_profile.md` (section 4) reco
 ### First-gift date
 
 `ODATEDW` and `FISTDATE` are both documented as the date of the first gift, but their year ranges differ (`docs/data_profile.md`, section 3), and they fall in the same month for only about 17% of donors (unresolved item 8). Both are kept, as `origin_date` and `first_gift_date`, and the choice between them for modelling is made in M2.
+
+### ZIP reference table
+
+`core.zip_state` is not built from the three data files. `scripts/create_donor_entry.sh` loads it at every rebuild from `data/reference/zip_state.csv`, which `scripts/generate_zip_reference.py` generated from the `zipcodes` package. The donor-entry procedures use it to check that a ZIP code exists, is active, and belongs to the given state. This is decision D7 in `docs/decisions.md`. The checks apply to entered donors only; donors from the files keep their ZIP codes as supplied, so `core.donor.zip` has no foreign key to this table. `scripts/create_core.sh` drops only the tables it creates, so it leaves `zip_state` in place.
 
 ### Derived fields not loaded to `core`
 
